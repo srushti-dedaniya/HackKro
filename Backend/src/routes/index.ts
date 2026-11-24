@@ -1,0 +1,20 @@
+import { Router } from "express";
+import authRoutes from "./auth.routes";
+import profileRoutes from "./profile.routes";
+import opportunityRoutes from "./opportunity.routes";
+import registrationRoutes from "./registration.routes";
+import teamRoutes from "./team.routes";
+import submissionRoutes from "./submission.routes";
+import notificationRoutes from "./notification.routes";
+
+const router = Router();
+
+router.use("/auth", authRoutes);
+router.use("/participants", profileRoutes);
+router.use("/opportunities", opportunityRoutes);
+router.use("/registrations", registrationRoutes);
+router.use("/teams", teamRoutes);
+router.use("/submissions", submissionRoutes);
+router.use("/notifications", notificationRoutes);
+
+export default router;

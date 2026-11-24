@@ -1,0 +1,430 @@
+import bcrypt from "bcryptjs";
+import { Participant } from "../models/participant.model";
+import { Opportunity } from "../models/opportunity.model";
+import { Registration } from "../models/registration.model";
+import { Team } from "../models/team.model";
+import { Invitation } from "../models/invitation.model";
+import { Submission } from "../models/submission.model";
+import { Notification } from "../models/notification.model";
+
+function daysFromNow(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(23, 59, 0, 0);
+  return d.toISOString();
+}
+
+export async function seedDatabaseIfNeeded() {
+  try {
+    // 1. Seed Participant if none exists
+    let participant = await Participant.findOne({ email: "aarav.sharma@example.com" });
+    if (!participant) {
+      const passwordHash = await bcrypt.hash("Password123!", 10);
+      participant = await Participant.create({
+        email: "aarav.sharma@example.com",
+        passwordHash,
+        fullName: "Aarav Sharma",
+        phone: "+91 98765 43210",
+        college: "Netaji Subhas Institute of Technology",
+        course: "B.Tech Computer Science",
+        graduationYear: "3rd Year (Class of 2026)",
+        bio: "Full-stack developer passionate about building scalable web applications, open source, and participating in national hackathons.",
+        skills: ["React", "Next.js", "TypeScript", "Node.js", "Tailwind CSS", "Python", "PostgreSQL", "Git"],
+        points: 120,
+        badges: ["Student Hacker", "Early Bird", "Problem Solver"],
+        resumeUrl: "https://example.com/aarav_resume_2026.pdf",
+        links: {
+          github: "https://github.com/aaravsharma",
+          linkedin: "https://linkedin.com/in/aaravsharma",
+          portfolio: "https://aarav.dev",
+        },
+        certificates: [
+          {
+            id: "cert1",
+            title: "Winner - HackMatrix National Sprint",
+            event: "HackMatrix 2025",
+            issuedAt: daysFromNow(-45),
+            credentialUrl: "https://hackkro.com/verify/HK-HM-8842",
+          },
+          {
+            id: "cert2",
+            title: "Top 10 Finalist & Special Track Award",
+            event: "FinTech Innovation Cup 2025",
+            issuedAt: daysFromNow(-80),
+            credentialUrl: "https://hackkro.com/verify/HK-FT-2091",
+          },
+        ],
+      });
+      console.log("✅ Default participant seeded: aarav.sharma@example.com (Password123!)");
+    }
+
+    // 2. Seed Opportunities if none exist
+    const oppCount = await Opportunity.countDocuments();
+    if (oppCount === 0) {
+      const initialOpportunities = [
+        {
+          _id: "op1",
+          title: "HackKro National Hackathon 2026",
+          organizer: "HackKro Foundation",
+          category: "hackathon",
+          mode: "Online",
+          location: "Virtual (Pan-India)",
+          status: "open",
+          banner: "blue",
+          registrationDeadline: daysFromNow(5),
+          startDate: daysFromNow(12),
+          endDate: daysFromNow(14),
+          prize: "₹5,00,000",
+          teamSize: { min: 2, max: 4 },
+          description:
+            "India's flagship 36-hour hackathon. Build innovative solutions around AI, fintech, sustainability, and developer tooling with mentorship from top engineers at Google, Microsoft, and leading startups.",
+          eligibility: [
+            "Open to enrolled college and university students across India",
+            "Participants must be 18 or older",
+            "Teams of 2–4 members from any accredited institution",
+            "Cross-college teams are permitted and encouraged",
+          ],
+          tags: ["AI & ML", "Fintech", "Web3", "Open Innovation"],
+          rounds: [
+            {
+              name: "Idea & PPT Abstract Submission",
+              date: daysFromNow(5),
+              description: "Submit your problem statement choice, proposed architecture, and team deck.",
+              status: "upcoming",
+            },
+            {
+              name: "36-Hour Virtual Build Sprint",
+              date: daysFromNow(12),
+              description: "Intensive virtual hacking sprint with live mentor checkpoints and code reviews.",
+              status: "upcoming",
+            },
+            {
+              name: "Grand Finale Live Demo",
+              date: daysFromNow(14),
+              description: "Top 20 teams present live working prototypes to the celebrity jury panel.",
+              status: "upcoming",
+            },
+          ],
+          prizes: [
+            { position: "Champion", reward: "₹2,50,000 + Incubation Grant + Direct Fast-track Interviews" },
+            { position: "First Runner-up", reward: "₹1,50,000 + Cloud Credits & Swag Pack" },
+            { position: "Second Runner-up", reward: "₹1,00,000 + Premium Access & Mentorship" },
+          ],
+          instructions: [
+            "Register with your official student email address.",
+            "Form or join your team before the idea submission deadline.",
+            "The official problem statement bank will be unlocked upon registration confirmation.",
+          ],
+        },
+        {
+          _id: "op2",
+          title: "Smart Campus Ideathon 2026",
+          organizer: "HackKro Campus Network",
+          category: "ideathon",
+          mode: "Hybrid",
+          location: "New Delhi + Virtual",
+          status: "open",
+          banner: "indigo",
+          registrationDeadline: daysFromNow(2),
+          startDate: daysFromNow(8),
+          endDate: daysFromNow(9),
+          prize: "₹1,50,000",
+          teamSize: { min: 1, max: 3 },
+          description:
+            "Pitch transformative solutions for next-generation campus life: smart attendance, mental health support, energy efficiency, and decentralized credential verification.",
+          eligibility: [
+            "All undergraduate and postgraduate students",
+            "Solo participants or teams up to 3 members",
+            "Original concepts with high social and practical feasibility",
+          ],
+          tags: ["Campus Tech", "Social Impact", "IoT"],
+          rounds: [
+            {
+              name: "Slide Deck Submission",
+              date: daysFromNow(2),
+              description: "Submit a 10-slide deck summarizing problem, validation, and proposed tech stack.",
+              status: "upcoming",
+            },
+            {
+              name: "Jury Pitch Round",
+              date: daysFromNow(8),
+              description: "7-minute pitch followed by 3 minutes of Q&A with venture partners.",
+              status: "upcoming",
+            },
+          ],
+          prizes: [
+            { position: "Winner", reward: "₹90,000 + Pilot deployment support at partner colleges" },
+            { position: "Runner-up", reward: "₹60,000 + Prototype development grant" },
+          ],
+          instructions: [
+            "Pitch decks must follow the official HackKro template provided upon registration.",
+            "Teams can participate virtually or at the Delhi innovation center.",
+          ],
+        },
+        {
+          _id: "op3",
+          title: "HackKro SDE Elite Hiring Challenge",
+          organizer: "HackKro Recruit & Partner Ecosystem",
+          category: "hiring",
+          mode: "Online",
+          location: "Virtual Proctored Platform",
+          status: "open",
+          banner: "emerald",
+          registrationDeadline: daysFromNow(9),
+          startDate: daysFromNow(14),
+          endDate: daysFromNow(14),
+          prize: "Direct SDE-1 Offers (12–24 LPA)",
+          teamSize: { min: 1, max: 1 },
+          description:
+            "A rigorous 3-hour algorithmic coding and systems assessment. Top 50 ranked coders skip resume screening and receive direct technical interviews with tier-1 product companies.",
+          eligibility: [
+            "Graduating batches of 2025, 2026, and 2027",
+            "Individual participation strictly enforced",
+            "Languages allowed: C++, Java, Python, Go, TypeScript",
+          ],
+          tags: ["DSA", "Problem Solving", "Hiring", "Algorithms"],
+          rounds: [
+            {
+              name: "Proctored Coding Assessment",
+              date: daysFromNow(14),
+              description: "3 Hard/Medium DSA challenges + 20 core CS MCQ questions (180 minutes).",
+              status: "upcoming",
+            },
+          ],
+          prizes: [
+            { position: "Top 50 Rankers", reward: "Direct interview invites from hiring partners" },
+          ],
+          instructions: ["Webcam and screen monitoring are mandatory during test window."],
+        },
+        {
+          _id: "op4",
+          title: "Full-Stack Generative AI Workshop Series",
+          organizer: "HackKro Learn & Developer Guild",
+          category: "workshop",
+          mode: "Online",
+          location: "Live Interactive Stream",
+          status: "open",
+          banner: "amber",
+          registrationDeadline: daysFromNow(6),
+          startDate: daysFromNow(10),
+          endDate: daysFromNow(11),
+          prize: "Verified Certification + Swag",
+          teamSize: { min: 1, max: 1 },
+          description:
+            "Master modern LLM engineering from prompt tuning to RAG architectures, LangChain, vector databases, and deploying autonomous agent systems on AWS and Vercel.",
+          eligibility: [
+            "Open to developers of all skill levels",
+            "Basic understanding of JavaScript/TypeScript or Python recommended",
+          ],
+          tags: ["Generative AI", "RAG", "LLMs", "Hands-on"],
+          rounds: [
+            {
+              name: "Live Masterclass & Capstone Project",
+              date: daysFromNow(10),
+              description: "Hands-on guided sprint building a functional multi-agent assistant.",
+              status: "upcoming",
+            },
+          ],
+          prizes: [
+            { position: "All Completers", reward: "HackKro Verified Skill Credential + Digital Badge" },
+          ],
+          instructions: ["Ensure you have Node.js 18+ and a GitHub account set up prior to session."],
+        },
+        {
+          _id: "op5",
+          title: "GreenTech & Climate Sustainability Hack",
+          organizer: "EcoTech Consortium & HackKro",
+          category: "hackathon",
+          mode: "Offline",
+          location: "Bengaluru Tech Hub",
+          status: "open",
+          banner: "emerald",
+          registrationDeadline: daysFromNow(1),
+          startDate: daysFromNow(7),
+          endDate: daysFromNow(8),
+          prize: "₹3,00,000",
+          teamSize: { min: 2, max: 4 },
+          description:
+            "Tackle urgent environmental challenges: smart EV grid charging, industrial carbon footprint tracking, precision agriculture, and IoT waste categorization.",
+          eligibility: [
+            "Engineering and design students across India",
+            "Teams of 2 to 4 members",
+            "Mandatory physical attendance at the Bengaluru venue",
+          ],
+          tags: ["Climate Tech", "IoT", "Clean Energy", "Hardware"],
+          rounds: [
+            {
+              name: "24-Hour Hardware & Software Sprint",
+              date: daysFromNow(7),
+              description: "Non-stop building with hardware mentors and lab access.",
+              status: "upcoming",
+            },
+          ],
+          prizes: [
+            { position: "1st Place", reward: "₹1,50,000 Cash + Seed Incubation Support" },
+          ],
+          instructions: ["Hardware kits are provided at the venue."],
+        },
+        {
+          _id: "op6",
+          title: "HackKro Winter CodeSprint 2026",
+          organizer: "HackKro Core",
+          category: "hackathon",
+          mode: "Online",
+          location: "Virtual Code Hub",
+          status: "ongoing",
+          banner: "blue",
+          registrationDeadline: daysFromNow(-3),
+          startDate: daysFromNow(-2),
+          endDate: daysFromNow(4),
+          prize: "₹2,00,000",
+          teamSize: { min: 2, max: 4 },
+          description:
+            "A fast-paced 5-day product building sprint currently underway. Registered teams are actively working through milestone reviews with industry mentors.",
+          eligibility: ["Registrations closed – registered teams only"],
+          tags: ["Product Sprint", "Full Stack", "Open Source"],
+          rounds: [
+            {
+              name: "Problem Statements Released",
+              date: daysFromNow(-2),
+              description: "Tracks revealed: FinTech API integration and Web Security.",
+              status: "completed",
+            },
+            {
+              name: "Mid-Sprint Milestone Review",
+              date: daysFromNow(1),
+              description: "Submit GitHub repo URL and Loom video demonstration.",
+              status: "active",
+            },
+            {
+              name: "Final Product Evaluation",
+              date: daysFromNow(4),
+              description: "Deployed app link and final automated test validation.",
+              status: "upcoming",
+            },
+          ],
+          prizes: [{ position: "Grand Winner", reward: "₹1,00,000 Cash + Cloud Infra Grants" }],
+          instructions: ["Follow submission formats in the My Submissions tab."],
+        },
+      ];
+
+      await Opportunity.insertMany(initialOpportunities);
+      console.log(`✅ Seeded ${initialOpportunities.length} opportunities into MongoDB.`);
+    }
+
+    // 3. Seed Registration and Teams for default participant if none
+    const regCount = await Registration.countDocuments({ participantId: participant._id });
+    if (regCount === 0) {
+      const team1 = await Team.create({
+        name: "Byte Builders",
+        opportunityId: "op6",
+        opportunityTitle: "HackKro Winter CodeSprint 2026",
+        code: "HK-BYTM-42",
+        maxSize: 4,
+        leaderId: participant._id,
+        members: [
+          { participantId: participant._id, name: participant.fullName, email: participant.email, role: "leader" },
+          { name: "Diya Patel", email: "diya.patel@example.com", role: "member" },
+          { name: "Rohan Mehta", email: "rohan.mehta@example.com", role: "member" },
+        ],
+      });
+
+      const team2 = await Team.create({
+        name: "Neural Ninjas",
+        opportunityId: "op1",
+        opportunityTitle: "HackKro National Hackathon 2026",
+        code: "HK-NRNL-87",
+        maxSize: 4,
+        leaderId: participant._id,
+        members: [
+          { name: "Ishita Rao", email: "ishita.rao@example.com", role: "leader" },
+          { participantId: participant._id, name: participant.fullName, email: participant.email, role: "member" },
+        ],
+      });
+
+      await Registration.create([
+        {
+          opportunityId: "op6",
+          eventId: "op6",
+          eventTitle: "HackKro Winter CodeSprint 2026",
+          registrationId: "HK-WCS-2026-0421",
+          participantId: participant._id,
+          name: participant.fullName,
+          email: participant.email,
+          phone: participant.phone || "+91 98765 43210",
+          college: participant.college || "NSUT",
+          participationType: "team",
+          teamId: team1._id.toString(),
+          teamName: "Byte Builders",
+          currentRound: 1,
+          roundStatuses: ["completed", "active", "upcoming"],
+          status: "registered",
+        },
+        {
+          opportunityId: "op1",
+          eventId: "op1",
+          eventTitle: "HackKro National Hackathon 2026",
+          registrationId: "HK-NAT-2026-0184",
+          participantId: participant._id,
+          name: participant.fullName,
+          email: participant.email,
+          phone: participant.phone || "+91 98765 43210",
+          college: participant.college || "NSUT",
+          participationType: "team",
+          teamId: team2._id.toString(),
+          teamName: "Neural Ninjas",
+          currentRound: 0,
+          roundStatuses: ["upcoming", "upcoming", "upcoming"],
+          status: "registered",
+        },
+      ]);
+
+      await Invitation.create([
+        {
+          teamId: "team9",
+          teamName: "Quantum Quokkas",
+          opportunityTitle: "AI for Bharat Vernacular Challenge",
+          from: "Kabir Singh",
+          toEmail: participant.email,
+          toParticipantId: participant._id,
+          status: "pending",
+        },
+      ]);
+
+      await Submission.create([
+        {
+          opportunityId: "op6",
+          opportunityTitle: "HackKro Winter CodeSprint 2026",
+          round: "Problem Statements Released",
+          participantId: participant._id,
+          teamId: team1._id.toString(),
+          type: "link",
+          value: "https://github.com/aaravsharma/codesprint-winter-build",
+          status: "selected",
+          feedback: "High quality architecture design and clear microservices boundaries.",
+        },
+      ]);
+
+      await Notification.create([
+        {
+          participantId: participant._id,
+          type: "registration",
+          title: "Registration Confirmed!",
+          message: "You are officially confirmed for HackKro National Hackathon 2026. Your Pass ID is HK-NAT-2026-0184.",
+          read: false,
+        },
+        {
+          participantId: participant._id,
+          type: "round",
+          title: "Winter CodeSprint: Mid-Sprint Checkpoint Active",
+          message: "Round 2 Mid-Sprint milestone is now active. Please submit your progress repository.",
+          read: false,
+        },
+      ]);
+
+      console.log("✅ Seeded initial registrations, teams, submissions, and notifications.");
+    }
+  } catch (error) {
+    console.error("⚠️ Error seeding database:", error);
+  }
+}

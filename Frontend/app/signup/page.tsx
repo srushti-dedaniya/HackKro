@@ -1,0 +1,323 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  User,
+  Mail,
+  Lock,
+  Building,
+  GraduationCap,
+  Calendar,
+  ArrowLeft,
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { signup } from "@/lib/participant/api";
+import { toast } from "sonner";
+
+export default function SignupPage() {
+  const router = useRouter();
+
+  const [formData, setFormData] = React.useState({
+    fullName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    college: "",
+    course: "",
+    graduationYear: "",
+  });
+
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    // Validations
+    if (!formData.fullName.trim() || formData.fullName.trim().length < 2) {
+      setError("Please enter your full name (minimum 2 characters).");
+      return;
+    }
+
+    if (!formData.email.trim() || !formData.email.includes("@")) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
+    if (!formData.college.trim()) {
+      setError("Please enter your college / university name.");
+      return;
+    }
+
+    if (!formData.course.trim()) {
+      setError("Please enter your course / branch (e.g. B.Tech Computer Science).");
+      return;
+    }
+
+    if (!formData.graduationYear.trim()) {
+      setError("Please enter your expected graduation year (e.g. 2026).");
+      return;
+    }
+
+    if (!formData.password || formData.password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError("Password and Confirm Password do not match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await signup({
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim().toLowerCase(),
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+        college: formData.college.trim(),
+        course: formData.course.trim(),
+        graduationYear: formData.graduationYear.trim(),
+      });
+
+      toast.success(
+        res.message || "Registration successful! Please sign in with your credentials."
+      );
+      router.push("/login");
+    } catch (err: any) {
+      setError(err?.message || "Registration failed. Please check your details.");
+      toast.error(err?.message || "Failed to register.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/70 via-slate-50 to-slate-100 py-12">
+      <Link
+        href="/login"
+        className="fixed top-5 left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Sign in
+      </Link>
+
+      <div className="w-full max-w-[480px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
+        {/* Brand header */}
+        <div className="flex flex-col items-center gap-2 mb-6 text-center">
+          <img
+            src="https://res.cloudinary.com/payb7fsq/image/upload/v1791981789/Hack_Kro_Logo.png"
+            alt="HackKro Logo"
+            className="h-11 w-auto object-contain"
+          />
+          <span className="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+            Participant Portal
+          </span>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
+            Create your account
+          </h1>
+          <p className="text-xs text-slate-500">
+            Join national hackathons, ideathons, and hiring challenges.
+          </p>
+        </div>
+
+        {/* Error Alert */}
+        {error && (
+          <div className="mb-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Signup Form */}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Full Name */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700" htmlFor="fullName">
+              Full Name <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                id="fullName"
+                name="fullName"
+                type="text"
+                autoComplete="name"
+                placeholder="Aarav Sharma"
+                value={formData.fullName}
+                onChange={handleChange}
+                className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Email Address */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700" htmlFor="email">
+              Email Address <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={formData.email}
+                onChange={handleChange}
+                className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                required
+              />
+            </div>
+          </div>
+
+          {/* College Name */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700" htmlFor="college">
+              College / University Name <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                id="college"
+                name="college"
+                type="text"
+                placeholder="Netaji Subhas Institute of Technology"
+                value={formData.college}
+                onChange={handleChange}
+                className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Course & Graduation Year Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700" htmlFor="course">
+                Course / Branch <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="course"
+                  name="course"
+                  type="text"
+                  placeholder="B.Tech CS"
+                  value={formData.course}
+                  onChange={handleChange}
+                  className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700" htmlFor="graduationYear">
+                Graduation Year <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="graduationYear"
+                  name="graduationYear"
+                  type="text"
+                  placeholder="2026"
+                  value={formData.graduationYear}
+                  onChange={handleChange}
+                  className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Password & Confirm Password Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700" htmlFor="password">
+                Password <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Min 6 chars"
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700" htmlFor="confirmPassword">
+                Confirm Password <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Repeat password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full h-10 font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all mt-2"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Creating account...
+              </>
+            ) : (
+              "Create account"
+            )}
+          </Button>
+        </form>
+
+        <div className="mt-6 text-center text-xs text-slate-500">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-bold text-blue-600 hover:text-blue-700 hover:underline"
+          >
+            Sign in
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

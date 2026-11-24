@@ -1,0 +1,117 @@
+import { Request, Response, NextFunction } from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { Participant } from "../models/participant.model";
+import { ENV } from "../config/env";
+import { signupSchema, loginSchema } from "../validators/auth.validator";
+import { sendSuccess, sendError } from "../utils/response";
+import { AuthenticatedRequest } from "../middleware/auth.middleware";
+
+function generateToken(participantId: string, email: string) {
+  return jwt.sign(
+    { id: participantId, email, role: "participant" },
+    ENV.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+function setAuthCookie(res: Response, token: string) {
+  const isProduction = ENV.NODE_ENV === "production";
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    path: "/",
+    domain: ENV.COOKIE_DOMAIN || undefined,
+  });
+}
+
+export async function signup(req: Request, res: Response, next: NextFunction) {
+  try {
+    const validated = signupSchema.parse(req.body);
+
+    const existing = await Participant.findOne({ email: validated.email.toLowerCase() });
+    if (existing) {
+      return sendError(
+        res,
+        "An account with this email address already exists. Please sign in instead.",
+        409
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(validated.password, 10);
+    const participant = await Participant.create({
+      email: validated.email.toLowerCase(),
+      passwordHash,
+      fullName: validated.fullName,
+      phone: validated.phone || "",
+      college: validated.college,
+      course: validated.course,
+      graduationYear: validated.graduationYear,
+      role: "participant", // strictly assigned
+    });
+
+    const profileData = participant.toObject();
+    delete (profileData as any).passwordHash;
+
+    // Requirement: After successful registration, redirect to Login page without auto-login
+    return sendSuccess(
+      res,
+      { participant: profileData },
+      "Participant account registered successfully. Please sign in with your credentials.",
+      201
+    );
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function login(req: Request, res: Response, next: NextFunction) {
+  try {
+    const validated = loginSchema.parse(req.body);
+
+    const participant = await Participant.findOne({ email: validated.email.toLowerCase() });
+    if (!participant) {
+      return sendError(res, "Invalid email address or password.", 401);
+    }
+
+    const isMatch = await participant.comparePassword(validated.password);
+    if (!isMatch) {
+      return sendError(res, "Invalid email address or password.", 401);
+    }
+
+    const token = generateToken(participant._id.toString(), participant.email);
+    setAuthCookie(res, token);
+
+    const profileData = participant.toObject();
+    delete (profileData as any).passwordHash;
+
+    return sendSuccess(
+      res,
+      { participant: profileData, token },
+      "Logged in successfully"
+    );
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function logout(_req: Request, res: Response) {
+  res.clearCookie("token", {
+    path: "/",
+    domain: ENV.COOKIE_DOMAIN || undefined,
+  });
+  return sendSuccess(res, null, "Logged out successfully");
+}
+
+export async function getMe(req: AuthenticatedRequest, res: Response) {
+  if (!req.participant) {
+    return sendError(res, "Not authenticated", 401);
+  }
+
+  const profileData = req.participant.toObject();
+  delete (profileData as any).passwordHash;
+
+  return sendSuccess(res, { participant: profileData });
+}
