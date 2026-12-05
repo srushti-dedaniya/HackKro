@@ -3,6 +3,7 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 import { Submission } from "../models/submission.model";
 import { Opportunity } from "../models/opportunity.model";
 import { Notification } from "../models/notification.model";
+import { Team } from "../models/team.model";
 import { createSubmissionSchema } from "../validators/auth.validator";
 import { sendSuccess, sendError } from "../utils/response";
 
@@ -20,16 +21,23 @@ export async function createSubmission(
       return sendError(res, "Opportunity not found", 404);
     }
 
+    // Link team automatically if participant is a member of a team for this event
+    const team = await Team.findOne({
+      opportunityId: opportunity._id,
+      "members.email": participant.email,
+    });
+
     const newSub = await Submission.create({
       opportunityId: opportunity._id,
       opportunityTitle: opportunity.title,
       round: validated.round,
       participantId: participant._id,
+      teamId: team ? team._id.toString() : undefined,
       type: validated.type,
       value: validated.value.trim(),
       notes: validated.notes?.trim() || "",
       status: "submitted",
-      feedback: validated.notes ? `Author notes: ${validated.notes}` : "Awaiting review",
+      feedback: "",
       submittedAt: new Date(),
     });
 

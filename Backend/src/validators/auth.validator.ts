@@ -1,25 +1,71 @@
 import { z } from "zod";
 
-export const signupSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters").trim(),
-  email: z.string().email("Please provide a valid email address").toLowerCase().trim(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-  confirmPassword: z.string().optional(),
-  college: z.string().min(2, "College name must be at least 2 characters").trim(),
-  course: z.string().min(2, "Course / Branch is required").trim(),
-  graduationYear: z.string().min(2, "Graduation year is required").trim(),
-  phone: z.string().optional(),
-}).refine(
-  (data) => !data.confirmPassword || data.password === data.confirmPassword,
-  {
-    message: "Password and Confirm Password must match",
-    path: ["confirmPassword"],
-  }
-);
+export const signupSchema = z
+  .object({
+    role: z.enum(["participant", "judge"]).default("participant"),
+    fullName: z.string().min(2, "Full name must be at least 2 characters").trim(),
+    email: z.string().email("Please provide a valid email address").toLowerCase().trim(),
+    password: z.string().min(6, "Password must be at least 6 characters"),
+    confirmPassword: z.string().optional(),
+    college: z.string().trim().optional().default(""),
+    course: z.string().trim().optional().default(""),
+    graduationYear: z.string().trim().optional().default(""),
+    designation: z.string().trim().optional().default(""),
+    organization: z.string().trim().optional().default(""),
+    phone: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.confirmPassword !== undefined && data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Password and Confirm Password must match",
+        path: ["confirmPassword"],
+      });
+    }
+    if (data.role === "participant") {
+      if (!data.college || data.college.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "College name must be at least 2 characters",
+          path: ["college"],
+        });
+      }
+      if (!data.course || data.course.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Course / Branch is required",
+          path: ["course"],
+        });
+      }
+      if (!data.graduationYear || data.graduationYear.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Graduation year is required",
+          path: ["graduationYear"],
+        });
+      }
+    } else if (data.role === "judge") {
+      if (!data.designation || data.designation.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Designation / Role title is required for judges",
+          path: ["designation"],
+        });
+      }
+      if (!data.organization || data.organization.length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Organization / Company is required for judges",
+          path: ["organization"],
+        });
+      }
+    }
+  });
 
 export const loginSchema = z.object({
   email: z.string().email("Please provide a valid email address").toLowerCase().trim(),
   password: z.string().min(1, "Password is required"),
+  role: z.enum(["participant", "judge"]).optional(),
 });
 
 export const updateProfileSchema = z.object({

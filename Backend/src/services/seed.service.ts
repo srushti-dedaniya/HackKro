@@ -6,6 +6,8 @@ import { Team } from "../models/team.model";
 import { Invitation } from "../models/invitation.model";
 import { Submission } from "../models/submission.model";
 import { Notification } from "../models/notification.model";
+import { Rubric } from "../models/rubric.model";
+import { JudgeAssignment } from "../models/judge-assignment.model";
 
 function daysFromNow(days: number): string {
   const d = new Date();
@@ -423,6 +425,289 @@ export async function seedDatabaseIfNeeded() {
       ]);
 
       console.log("✅ Seeded initial registrations, teams, submissions, and notifications.");
+    }
+
+    // 4. Seed Judge Accounts, Rubrics, Additional Submissions & Judge Assignments
+    let judge1 = await Participant.findOne({ email: "judge.mehta@hackkro.com" });
+    if (!judge1) {
+      const judgeHash = await bcrypt.hash("JudgePass123!", 10);
+      judge1 = await Participant.create({
+        email: "judge.mehta@hackkro.com",
+        passwordHash: judgeHash,
+        role: "judge",
+        fullName: "Dr. Vikram Mehta",
+        phone: "+91 98111 22334",
+        designation: "Principal AI Architect",
+        organization: "TechCorp India",
+        bio: "12+ years building distributed cloud systems and AI developer tooling. Jury member for national hackathons.",
+        skills: ["System Architecture", "AI/ML", "Cloud Native", "Product Strategy"],
+        points: 0,
+        badges: ["Verified Judge", "Core Jury"],
+      });
+      console.log("✅ Seeded Judge 1: judge.mehta@hackkro.com (JudgePass123!)");
+    }
+
+    let judge2 = await Participant.findOne({ email: "judge.kapoor@hackkro.com" });
+    if (!judge2) {
+      const judgeHash = await bcrypt.hash("JudgePass123!", 10);
+      judge2 = await Participant.create({
+        email: "judge.kapoor@hackkro.com",
+        passwordHash: judgeHash,
+        role: "judge",
+        fullName: "Ananya Kapoor",
+        phone: "+91 98222 33445",
+        designation: "VP of Engineering",
+        organization: "FinStack Labs",
+        bio: "Fintech engineering leader mentoring early-stage founders and campus innovators.",
+        skills: ["FinTech", "Security", "Product Design", "Scalability"],
+        points: 0,
+        badges: ["Verified Judge"],
+      });
+      console.log("✅ Seeded Judge 2: judge.kapoor@hackkro.com (JudgePass123!)");
+    }
+
+    // Seed additional participant (for realistic multi-submission evaluation queue)
+    let participant2 = await Participant.findOne({ email: "diya.patel@example.com" });
+    if (!participant2) {
+      const p2Hash = await bcrypt.hash("Password123!", 10);
+      participant2 = await Participant.create({
+        email: "diya.patel@example.com",
+        passwordHash: p2Hash,
+        role: "participant",
+        fullName: "Diya Patel",
+        college: "IIIT Hyderabad",
+        course: "B.Tech CSE",
+        graduationYear: "2026",
+      });
+    }
+
+    // Seed Rubrics (Development Default — flagged clearly as development_default)
+    const rubricCount = await Rubric.countDocuments();
+    if (rubricCount === 0) {
+      await Rubric.create([
+        {
+          opportunityId: "op6",
+          round: "Mid-Sprint Milestone Review",
+          version: 1,
+          source: "development_default",
+          isBlind: false,
+          totalMaxScore: 100,
+          criteria: [
+            {
+              key: "innovation",
+              title: "Innovation & Problem Relevance",
+              description: "Originality of approach and clarity in addressing the chosen hackathon track.",
+              maxScore: 25,
+              required: true,
+            },
+            {
+              key: "architecture",
+              title: "Technical Complexity & Architecture",
+              description: "Code modularity, API design, database structure, and engineering rigor.",
+              maxScore: 25,
+              required: true,
+            },
+            {
+              key: "execution",
+              title: "Execution & Working Prototype",
+              description: "Completeness of mid-sprint build, working repository, and demo quality.",
+              maxScore: 30,
+              required: true,
+            },
+            {
+              key: "presentation",
+              title: "Documentation & Impact",
+              description: "README clarity, demo walkthrough, and real-world feasibility.",
+              maxScore: 20,
+              required: true,
+            },
+          ],
+        },
+        {
+          opportunityId: "op6",
+          round: "Problem Statements Released",
+          version: 1,
+          source: "development_default",
+          isBlind: false,
+          totalMaxScore: 50,
+          criteria: [
+            {
+              key: "problem_clarity",
+              title: "Problem Definition & Scope",
+              description: "Clear articulation of target users, pain points, and measurable scope.",
+              maxScore: 25,
+              required: true,
+            },
+            {
+              key: "feasibility",
+              title: "Proposed Solution & Tech Stack",
+              description: "Soundness of initial system architecture and milestone plan.",
+              maxScore: 25,
+              required: true,
+            },
+          ],
+        },
+        {
+          opportunityId: "op1",
+          round: "Idea & PPT Abstract Submission",
+          version: 1,
+          source: "development_default",
+          isBlind: false,
+          totalMaxScore: 50,
+          criteria: [
+            {
+              key: "novelty",
+              title: "Novelty & Value Proposition",
+              description: "Differentiation and potential ecosystem impact.",
+              maxScore: 20,
+              required: true,
+            },
+            {
+              key: "technical_plan",
+              title: "Technical Feasibility",
+              description: "Realistic architecture and security considerations.",
+              maxScore: 20,
+              required: true,
+            },
+            {
+              key: "clarity",
+              title: "Abstract Clarity",
+              description: "Well-structured problem/solution narrative.",
+              maxScore: 10,
+              required: true,
+            },
+          ],
+        },
+        {
+          opportunityId: "op2",
+          round: "Slide Deck Submission",
+          version: 1,
+          source: "development_default",
+          isBlind: false,
+          totalMaxScore: 50,
+          criteria: [
+            {
+              key: "campus_impact",
+              title: "Campus Impact & Adoption",
+              description: "Direct benefit to campus community and ease of deployment.",
+              maxScore: 25,
+              required: true,
+            },
+            {
+              key: "viability",
+              title: "Practical Viability",
+              description: "Cost effectiveness and sustainability on campus.",
+              maxScore: 25,
+              required: true,
+            },
+          ],
+        },
+      ]);
+      console.log("✅ Seeded development default rubrics for assigned rounds.");
+    }
+
+    // Seed Additional Submissions across assigned events for rich Judge Queue
+    const midSprintSubs = await Submission.countDocuments({
+      opportunityId: "op6",
+      round: "Mid-Sprint Milestone Review",
+    });
+    if (midSprintSubs === 0) {
+      const existingTeam1 = await Team.findOne({ opportunityId: "op6" });
+      const existingTeam2 = await Team.findOne({ opportunityId: "op1" });
+
+      await Submission.create([
+        {
+          opportunityId: "op6",
+          opportunityTitle: "HackKro Winter CodeSprint 2026",
+          round: "Mid-Sprint Milestone Review",
+          participantId: participant._id,
+          teamId: existingTeam1?._id.toString(),
+          type: "link",
+          value: "https://github.com/aaravsharma/codesprint-fintech-gateway",
+          notes: "Implemented FinTech webhook reconciliation engine, idempotency keys, and Loom walkthrough.",
+          status: "submitted",
+          feedback: "",
+          submittedAt: new Date(Date.now() - 8 * 3600 * 1000),
+        },
+        {
+          opportunityId: "op6",
+          opportunityTitle: "HackKro Winter CodeSprint 2026",
+          round: "Mid-Sprint Milestone Review",
+          participantId: participant2._id,
+          type: "link",
+          value: "https://github.com/diyapatel/zero-trust-api-shield",
+          notes: "Web Security track: JWT rotation analyzer and automated OWASP endpoint scanner.",
+          status: "submitted",
+          feedback: "",
+          submittedAt: new Date(Date.now() - 4 * 3600 * 1000),
+        },
+        {
+          opportunityId: "op1",
+          opportunityTitle: "HackKro National Hackathon 2026",
+          round: "Idea & PPT Abstract Submission",
+          participantId: participant._id,
+          teamId: existingTeam2?._id.toString(),
+          type: "link",
+          value: "https://drive.google.com/file/d/hackkro-neural-ninjas-abstract",
+          notes: "AI & ML track abstract: Real-time multilingual clinical triage assistant.",
+          status: "submitted",
+          feedback: "",
+          submittedAt: new Date(Date.now() - 2 * 3600 * 1000),
+        },
+        {
+          opportunityId: "op2",
+          opportunityTitle: "Smart Campus Ideathon 2026",
+          round: "Slide Deck Submission",
+          participantId: participant2._id,
+          type: "link",
+          value: "https://figma.com/@diyapatel/smart-campus-energy-deck",
+          notes: "IoT hostel energy optimization & occupancy dashboard pitch deck.",
+          status: "submitted",
+          feedback: "",
+          submittedAt: new Date(Date.now() - 6 * 3600 * 1000),
+        },
+      ]);
+      console.log("✅ Seeded multi-event submissions for judge evaluation queue.");
+    }
+
+    // Seed Judge Assignments (isolated per judge)
+    const assignmentCount = await JudgeAssignment.countDocuments();
+    if (assignmentCount === 0) {
+      await JudgeAssignment.create([
+        {
+          judgeId: judge1._id,
+          opportunityId: "op6",
+          round: "Mid-Sprint Milestone Review",
+          evaluationDeadline: new Date(daysFromNow(2)),
+          status: "active",
+          assignedBy: "HackKro Organizer System",
+        },
+        {
+          judgeId: judge1._id,
+          opportunityId: "op6",
+          round: "Problem Statements Released",
+          evaluationDeadline: new Date(daysFromNow(-1)),
+          status: "completed",
+          assignedBy: "HackKro Organizer System",
+        },
+        {
+          judgeId: judge1._id,
+          opportunityId: "op1",
+          round: "Idea & PPT Abstract Submission",
+          evaluationDeadline: new Date(daysFromNow(6)),
+          status: "upcoming",
+          assignedBy: "HackKro Organizer System",
+        },
+        {
+          judgeId: judge2._id,
+          opportunityId: "op2",
+          round: "Slide Deck Submission",
+          evaluationDeadline: new Date(daysFromNow(3)),
+          status: "active",
+          assignedBy: "HackKro Organizer System",
+        },
+      ]);
+      console.log("✅ Seeded scoped judge assignments for Judge 1 & Judge 2.");
     }
   } catch (error) {
     console.error("⚠️ Error seeding database:", error);

@@ -8,13 +8,7 @@ import {
   ParticipantNotification,
 } from '@/types/participant';
 import {
-  INITIAL_PROFILE,
   INITIAL_OPPORTUNITIES,
-  INITIAL_REGISTRATIONS,
-  INITIAL_TEAMS,
-  INITIAL_INVITATIONS,
-  INITIAL_SUBMISSIONS,
-  INITIAL_NOTIFICATIONS,
 } from '@/data/mock/mock-data';
 
 export const CONFIG = {
@@ -24,14 +18,23 @@ export const CONFIG = {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
-// In-memory fallback caches
-let memoryProfile: ParticipantProfile = { ...INITIAL_PROFILE };
+// In-memory caches scoped strictly to the active authenticated session
+let memoryProfile: ParticipantProfile = {
+  id: '',
+  fullName: '',
+  email: '',
+  skills: [],
+  points: 0,
+  badges: [],
+  certificates: [],
+  links: {},
+};
 let memoryOpportunities: Opportunity[] = [...INITIAL_OPPORTUNITIES];
-let memoryRegistrations: Registration[] = [...INITIAL_REGISTRATIONS];
-let memoryTeams: Team[] = [...INITIAL_TEAMS];
-let memoryInvitations: TeamInvitation[] = [...INITIAL_INVITATIONS];
-let memorySubmissions: Submission[] = [...INITIAL_SUBMISSIONS];
-let memoryNotifications: ParticipantNotification[] = [...INITIAL_NOTIFICATIONS];
+let memoryRegistrations: Registration[] = [];
+let memoryTeams: Team[] = [];
+let memoryInvitations: TeamInvitation[] = [];
+let memorySubmissions: Submission[] = [];
+let memoryNotifications: ParticipantNotification[] = [];
 
 function notifyListeners() {
   if (typeof window !== 'undefined') {
@@ -61,13 +64,16 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 // --- AUTHENTICATION ---
 
 export async function signup(data: {
+  role?: 'participant' | 'judge';
   fullName: string;
   email: string;
   password: string;
   confirmPassword?: string;
-  college: string;
-  course: string;
-  graduationYear: string;
+  college?: string;
+  course?: string;
+  graduationYear?: string;
+  designation?: string;
+  organization?: string;
   phone?: string;
 }): Promise<{ participant: any; message: string }> {
   const res = await fetch(`${API_BASE}/auth/signup`, {
@@ -88,6 +94,7 @@ export async function signup(data: {
 export async function login(credentials: {
   email: string;
   password: string;
+  role?: 'participant' | 'judge';
 }): Promise<{ participant: ParticipantProfile; token?: string }> {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
@@ -111,6 +118,22 @@ export async function logout(): Promise<void> {
     credentials: 'include',
   }).catch(() => {});
 
+  memoryProfile = {
+    id: '',
+    fullName: '',
+    email: '',
+    skills: [],
+    points: 0,
+    badges: [],
+    certificates: [],
+    links: {},
+  };
+  memoryRegistrations = [];
+  memoryTeams = [];
+  memoryInvitations = [];
+  memorySubmissions = [];
+  memoryNotifications = [];
+
   notifyListeners();
 }
 
@@ -128,12 +151,15 @@ export async function getMe(): Promise<ParticipantProfile | null> {
 
     return {
       id: data.id || data._id,
+      role: data.role || 'participant',
       fullName: data.fullName,
       email: data.email,
       phone: data.phone || '',
       college: data.college || '',
       course: data.course || '',
       year: data.graduationYear || data.year || '',
+      designation: data.designation || '',
+      organization: data.organization || '',
       bio: data.bio || '',
       skills: Array.isArray(data.skills) ? data.skills : [],
       points: typeof data.points === 'number' ? data.points : 0,
@@ -232,7 +258,8 @@ export async function getOpportunities(params?: {
     if (params?.mode && params.mode !== 'all') query.append('mode', params.mode);
 
     const qs = query.toString() ? `?${query.toString()}` : '';
-    const data = await apiFetch<any[]>(`/opportunities${qs}`);
+    const raw = await apiFetch<any>(`/opportunities${qs}`);
+    const data = Array.isArray(raw) ? raw : raw?.opportunities;
     if (Array.isArray(data) && data.length > 0) {
       memoryOpportunities = data.map((o) => ({
         id: o.id || o._id,
@@ -356,64 +383,36 @@ export async function registerForOpportunity(params: {
   teamName?: string;
   inviteCode?: string;
 }): Promise<{ registration: Registration; team?: Team }> {
-  try {
-    let createdTeam: Team | undefined;
+  const participationType = params.teamOption === 'solo' ? 'solo' : 'team';
+  const payload = {
+    opportunityId: params.opportunityId,
+    participationType,
+    teamName: params.teamOption === 'create' ? params.teamName : undefined,
+    inviteCode: params.teamOption === 'join' ? params.inviteCode : undefined,
+  };
 
-    if (params.teamOption === 'create' && params.teamName) {
-      createdTeam = await createTeam({
-        opportunityId: params.opportunityId,
-        name: params.teamName,
-      });
-    } else if (params.teamOption === 'join' && params.inviteCode) {
-      createdTeam = await joinTeamByCode(params.inviteCode);
-    }
+  const res = await apiFetch<any>('/registrations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 
-    const type = params.teamOption === 'solo' ? 'Individual' : 'Team';
-    const payload = {
-      opportunityId: params.opportunityId,
-      type,
-      teamName: params.teamName || createdTeam?.name,
-      teamId: createdTeam?.id,
-    };
+  const regRecord = res.registration || res;
+  const opp = memoryOpportunities.find((o) => o.id === params.opportunityId);
+  const newReg: Registration = {
+    id: regRecord.id || regRecord._id || `reg-${Date.now()}`,
+    opportunityId: params.opportunityId,
+    teamId: regRecord.teamId || res.team?._id,
+    passId: regRecord.passId || regRecord.registrationId || `HK-REG-${Math.floor(100000 + Math.random() * 900000)}`,
+    registeredAt: regRecord.registeredAt || new Date().toISOString(),
+    status: 'registered',
+    currentRound: 0,
+    roundStatuses: ['upcoming', 'upcoming', 'upcoming'],
+    opportunity: opp,
+  };
 
-    const res = await apiFetch<any>('/registrations', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-
-    const opp = memoryOpportunities.find((o) => o.id === params.opportunityId);
-    const newReg: Registration = {
-      id: res.id || res._id || `reg-${Date.now()}`,
-      opportunityId: params.opportunityId,
-      teamId: createdTeam?.id,
-      passId: res.passId || res.registrationId || `HK-REG-${Math.floor(100000 + Math.random() * 900000)}`,
-      registeredAt: res.registeredAt || new Date().toISOString(),
-      status: 'registered',
-      currentRound: 0,
-      roundStatuses: ['upcoming', 'upcoming', 'upcoming'],
-      opportunity: opp,
-    };
-
-    memoryRegistrations = [newReg, ...memoryRegistrations.filter((r) => r.opportunityId !== params.opportunityId)];
-    notifyListeners();
-    return { registration: newReg, team: createdTeam };
-  } catch (err: any) {
-    const opp = memoryOpportunities.find((o) => o.id === params.opportunityId);
-    const passId = `HK-${(opp?.title.slice(0, 3) || 'EVT').toUpperCase()}-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-    const newReg: Registration = {
-      id: `reg-${Date.now()}`,
-      opportunityId: params.opportunityId,
-      passId,
-      registeredAt: new Date().toISOString(),
-      status: 'registered',
-      currentRound: 0,
-      roundStatuses: ['upcoming', 'upcoming', 'upcoming'],
-      opportunity: opp,
-    };
-    memoryRegistrations = [newReg, ...memoryRegistrations.filter((r) => r.opportunityId !== params.opportunityId)];
-    notifyListeners();
-    return { registration: newReg };
-  }
+  memoryRegistrations = [newReg, ...memoryRegistrations.filter((r) => r.opportunityId !== params.opportunityId)];
+  notifyListeners();
+  return { registration: newReg, team: res.team };
 }
 
 export async function cancelRegistration(id: string): Promise<boolean> {
@@ -524,7 +523,7 @@ export async function joinTeamByCode(code: string): Promise<Team> {
   try {
     const res = await apiFetch<any>('/teams/join', {
       method: 'POST',
-      body: JSON.stringify({ joinCode: code }),
+      body: JSON.stringify({ code }),
     });
     const updatedTeam: Team = {
       id: res.id || res._id,
@@ -640,51 +639,33 @@ export async function createSubmission(params: {
   value: string;
   notes?: string;
 }): Promise<Submission> {
-  try {
-    const opp = memoryOpportunities.find((o) => o.id === params.opportunityId);
-    const res = await apiFetch<any>('/submissions', {
-      method: 'POST',
-      body: JSON.stringify({
-        opportunityId: params.opportunityId,
-        projectTitle: `${opp?.title || 'Project'} - ${params.round}`,
-        description: params.notes || `Submission for ${params.round}`,
-        repoUrl: params.value.startsWith('http') ? params.value : undefined,
-        liveDemoUrl: params.value.startsWith('http') ? params.value : undefined,
-      }),
-    });
-
-    const newSub: Submission = {
-      id: res.id || res._id || `sub-${Date.now()}`,
+  const opp = memoryOpportunities.find((o) => o.id === params.opportunityId);
+  const res = await apiFetch<any>('/submissions', {
+    method: 'POST',
+    body: JSON.stringify({
       opportunityId: params.opportunityId,
-      opportunityTitle: opp?.title || 'Competition Deliverable',
       round: params.round,
-      submittedAt: new Date().toISOString(),
       type: params.type,
       value: params.value,
-      status: 'submitted',
-      feedback: 'Deliverable received and in review by mentors.',
-    };
+      notes: params.notes || '',
+    }),
+  });
 
-    memorySubmissions = [newSub, ...memorySubmissions];
-    notifyListeners();
-    return newSub;
-  } catch {
-    const opp = memoryOpportunities.find((o) => o.id === params.opportunityId);
-    const newSub: Submission = {
-      id: `sub-${Date.now()}`,
-      opportunityId: params.opportunityId,
-      opportunityTitle: opp?.title || 'Competition Deliverable',
-      round: params.round,
-      submittedAt: new Date().toISOString(),
-      type: params.type,
-      value: params.value,
-      status: 'submitted',
-      feedback: 'Deliverable submitted successfully.',
-    };
-    memorySubmissions = [newSub, ...memorySubmissions];
-    notifyListeners();
-    return newSub;
-  }
+  const newSub: Submission = {
+    id: res.id || res._id || `sub-${Date.now()}`,
+    opportunityId: params.opportunityId,
+    opportunityTitle: res.opportunityTitle || opp?.title || 'Competition Deliverable',
+    round: res.round || params.round,
+    submittedAt: res.submittedAt || new Date().toISOString(),
+    type: res.type || params.type,
+    value: res.value || params.value,
+    status: (res.status || 'submitted') as Submission['status'],
+    feedback: res.feedback || 'Awaiting review',
+  };
+
+  memorySubmissions = [newSub, ...memorySubmissions];
+  notifyListeners();
+  return newSub;
 }
 
 // --- NOTIFICATIONS ---

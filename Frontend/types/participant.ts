@@ -46,12 +46,15 @@ export interface Certificate {
 
 export interface ParticipantProfile {
   id: string;
+  role?: 'participant' | 'judge';
   fullName: string;
   email: string;
   phone?: string;
   college?: string;
   course?: string;
   year?: string;
+  designation?: string;
+  organization?: string;
   bio?: string;
   skills: string[];
   points: number;

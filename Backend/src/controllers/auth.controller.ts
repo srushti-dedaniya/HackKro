@@ -2,14 +2,15 @@ import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { Participant } from "../models/participant.model";
+import { JudgeAssignment } from "../models/judge-assignment.model";
 import { ENV } from "../config/env";
 import { signupSchema, loginSchema } from "../validators/auth.validator";
 import { sendSuccess, sendError } from "../utils/response";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 
-function generateToken(participantId: string, email: string) {
+function generateToken(participantId: string, email: string, role: "participant" | "judge") {
   return jwt.sign(
-    { id: participantId, email, role: "participant" },
+    { id: participantId, email, role },
     ENV.JWT_SECRET,
     { expiresIn: "7d" }
   );
@@ -41,16 +42,44 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
     }
 
     const passwordHash = await bcrypt.hash(validated.password, 10);
+    const assignedRole = validated.role; // only "participant" | "judge" permitted by Zod schema
     const participant = await Participant.create({
       email: validated.email.toLowerCase(),
       passwordHash,
       fullName: validated.fullName,
       phone: validated.phone || "",
-      college: validated.college,
-      course: validated.course,
-      graduationYear: validated.graduationYear,
-      role: "participant", // strictly assigned
+      college: validated.college || "",
+      course: validated.course || "",
+      graduationYear: validated.graduationYear || "",
+      designation: validated.designation || "",
+      organization: validated.organization || "",
+      role: assignedRole,
+      points: assignedRole === "judge" ? 0 : 120,
+      badges: assignedRole === "judge" ? ["Verified Judge"] : ["Student Hacker"],
     });
+
+    if (assignedRole === "judge") {
+      // Development baseline assignments (until Organizer dashboard creates assignments dynamically)
+      const now = Date.now();
+      await JudgeAssignment.create([
+        {
+          judgeId: participant._id,
+          opportunityId: "op1",
+          round: "Idea & PPT Abstract Submission",
+          evaluationDeadline: new Date(now + 6 * 24 * 60 * 60 * 1000),
+          status: "active",
+          assignedBy: "HackKro Development Auto-Assignment",
+        },
+        {
+          judgeId: participant._id,
+          opportunityId: "op6",
+          round: "Mid-Sprint Milestone Review",
+          evaluationDeadline: new Date(now + 2 * 24 * 60 * 60 * 1000),
+          status: "active",
+          assignedBy: "HackKro Development Auto-Assignment",
+        },
+      ]);
+    }
 
     const profileData = participant.toObject();
     delete (profileData as any).passwordHash;
@@ -59,7 +88,9 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
     return sendSuccess(
       res,
       { participant: profileData },
-      "Participant account registered successfully. Please sign in with your credentials.",
+      `${
+        assignedRole === "judge" ? "Judge" : "Participant"
+      } account registered successfully. Please sign in with your credentials.`,
       201
     );
   } catch (err) {
@@ -81,7 +112,16 @@ export async function login(req: Request, res: Response, next: NextFunction) {
       return sendError(res, "Invalid email address or password.", 401);
     }
 
-    const token = generateToken(participant._id.toString(), participant.email);
+    const role = participant.role || "participant";
+    if (validated.role && validated.role !== role) {
+      const actualLabel = role === "judge" ? "Judge" : "Participant";
+      return sendError(
+        res,
+        `This account is registered as a ${actualLabel}. Please switch to the ${actualLabel} option to sign in.`,
+        403
+      );
+    }
+    const token = generateToken(participant._id.toString(), participant.email, role);
     setAuthCookie(res, token);
 
     const profileData = participant.toObject();

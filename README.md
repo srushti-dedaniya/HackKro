@@ -233,3 +233,39 @@ cd Backend
 npm test
 ```
 **Results:** **14 passed, 0 failed** (100% pass rate).
+
+---
+
+## 6. Week 2: Judge / Evaluator Dashboard Module
+
+The Judge / Evaluator workspace extends the same HackKro codebase on branch `Srushti` while reusing the existing JWT `HttpOnly` cookie authentication, `Opportunity`, `Submission`, `Team`, and `Participant` schemas.
+
+### Judge Routes (Frontend)
+- `/judge/dashboard` — Overview stats, assigned events/rounds, upcoming deadlines, pending queue, recent evaluation activity
+- `/judge/events` — Assigned events & rounds list with search & status filters (`all`, `upcoming`, `active`, `completed`)
+- `/judge/submissions` — Scoped submission queue with search, event, round, review status, and evaluation status filters
+- `/judge/submissions/[id]` — Blind submission preview + dynamic rubric scoring form, draft saving, and locked final evaluation submission
+- `/judge/evaluations` — Active drafts and pending evaluations checklist
+- `/judge/history` — Judge's personal evaluation history with score breakdown & audit timeline
+
+### Judge APIs (`/api/v1/judge/*` — protected by `requireJudgeAuth`)
+- `GET /api/v1/judge/dashboard`
+- `GET /api/v1/judge/events`
+- `GET /api/v1/judge/submissions`
+- `GET /api/v1/judge/submissions/:id`
+- `POST /api/v1/judge/evaluations/draft`
+- `POST /api/v1/judge/evaluations/submit`
+- `GET /api/v1/judge/evaluations/history`
+- `GET /api/v1/judge/evaluations/:id`
+
+### Seeded Development Judge Accounts
+- **Judge 1 (Assigned to Winter CodeSprint & National Hackathon):** `judge.mehta@hackkro.com` / `JudgePass123!`
+- **Judge 2 (Assigned exclusively to Smart Campus Ideathon — for cross-judge isolation testing):** `judge.kapoor@hackkro.com` / `JudgePass123!`
+
+### Automated Judge Security & Workflow Tests
+```bash
+cd Backend
+npm run test:judge
+```
+**Results:** **17 passed, 0 failed** (covers RBAC, role escalation prevention, assignment isolation, blind PII protection, negative/over-max/incomplete/tampered score rejection, draft persistence, final locking, duplicate prevention, and cross-judge isolation).
+

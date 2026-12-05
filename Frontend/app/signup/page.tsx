@@ -13,7 +13,8 @@ import {
   ArrowLeft,
   Loader2,
   AlertCircle,
-  CheckCircle2,
+  ShieldCheck,
+  Briefcase,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import { toast } from "sonner";
 
 export default function SignupPage() {
   const router = useRouter();
+  const [role, setRole] = React.useState<"participant" | "judge">("participant");
 
   const [formData, setFormData] = React.useState({
     fullName: "",
@@ -31,6 +33,8 @@ export default function SignupPage() {
     college: "",
     course: "",
     graduationYear: "",
+    designation: "",
+    organization: "",
   });
 
   const [loading, setLoading] = React.useState(false);
@@ -47,7 +51,6 @@ export default function SignupPage() {
     e.preventDefault();
     setError("");
 
-    // Validations
     if (!formData.fullName.trim() || formData.fullName.trim().length < 2) {
       setError("Please enter your full name (minimum 2 characters).");
       return;
@@ -58,19 +61,28 @@ export default function SignupPage() {
       return;
     }
 
-    if (!formData.college.trim()) {
-      setError("Please enter your college / university name.");
-      return;
-    }
-
-    if (!formData.course.trim()) {
-      setError("Please enter your course / branch (e.g. B.Tech Computer Science).");
-      return;
-    }
-
-    if (!formData.graduationYear.trim()) {
-      setError("Please enter your expected graduation year (e.g. 2026).");
-      return;
+    if (role === "participant") {
+      if (!formData.college.trim()) {
+        setError("Please enter your college / university name.");
+        return;
+      }
+      if (!formData.course.trim()) {
+        setError("Please enter your course / branch (e.g. B.Tech Computer Science).");
+        return;
+      }
+      if (!formData.graduationYear.trim()) {
+        setError("Please enter your expected graduation year (e.g. 2026).");
+        return;
+      }
+    } else {
+      if (!formData.designation.trim()) {
+        setError("Please enter your designation / role title (e.g. Senior Engineer).");
+        return;
+      }
+      if (!formData.organization.trim()) {
+        setError("Please enter your organization / company name.");
+        return;
+      }
     }
 
     if (!formData.password || formData.password.length < 6) {
@@ -86,13 +98,21 @@ export default function SignupPage() {
     setLoading(true);
     try {
       const res = await signup({
+        role,
         fullName: formData.fullName.trim(),
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
         confirmPassword: formData.confirmPassword,
-        college: formData.college.trim(),
-        course: formData.course.trim(),
-        graduationYear: formData.graduationYear.trim(),
+        ...(role === "participant"
+          ? {
+              college: formData.college.trim(),
+              course: formData.course.trim(),
+              graduationYear: formData.graduationYear.trim(),
+            }
+          : {
+              designation: formData.designation.trim(),
+              organization: formData.organization.trim(),
+            }),
       });
 
       toast.success(
@@ -119,21 +139,69 @@ export default function SignupPage() {
 
       <div className="w-full max-w-[480px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
         {/* Brand header */}
-        <div className="flex flex-col items-center gap-2 mb-6 text-center">
+        <div className="flex flex-col items-center gap-2 mb-5 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://res.cloudinary.com/payb7fsq/image/upload/v1791981789/Hack_Kro_Logo.png"
             alt="HackKro Logo"
             className="h-11 w-auto object-contain"
           />
-          <span className="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
-            Participant Portal
+          <span
+            className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full ${
+              role === "judge"
+                ? "bg-indigo-100 text-indigo-700"
+                : "bg-blue-100 text-blue-700"
+            }`}
+          >
+            {role === "judge" ? "Judge Portal" : "Participant Portal"}
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
             Create your account
           </h1>
           <p className="text-xs text-slate-500">
-            Join national hackathons, ideathons, and hiring challenges.
+            {role === "judge"
+              ? "Register as an evaluator to review assigned hackathon submissions."
+              : "Join national hackathons, ideathons, and hiring challenges."}
           </p>
+        </div>
+
+        {/* Role Selector (Participant vs Judge) */}
+        <div className="mb-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Register as
+          </p>
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+            <button
+              type="button"
+              onClick={() => {
+                setRole("participant");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                role === "participant"
+                  ? "bg-white text-blue-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              Participant
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("judge");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                role === "judge"
+                  ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Judge
+            </button>
+          </div>
         </div>
 
         {/* Error Alert */}
@@ -158,7 +226,7 @@ export default function SignupPage() {
                 name="fullName"
                 type="text"
                 autoComplete="name"
-                placeholder="Aarav Sharma"
+                placeholder={role === "judge" ? "Dr. Vikram Mehta" : "Aarav Sharma"}
                 value={formData.fullName}
                 onChange={handleChange}
                 className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
@@ -188,66 +256,110 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* College Name */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700" htmlFor="college">
-              College / University Name <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                id="college"
-                name="college"
-                type="text"
-                placeholder="Netaji Subhas Institute of Technology"
-                value={formData.college}
-                onChange={handleChange}
-                className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
-                required
-              />
-            </div>
-          </div>
+          {role === "participant" ? (
+            <>
+              {/* College Name */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700" htmlFor="college">
+                  College / University Name <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input
+                    id="college"
+                    name="college"
+                    type="text"
+                    placeholder="Netaji Subhas Institute of Technology"
+                    value={formData.college}
+                    onChange={handleChange}
+                    className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                    required
+                  />
+                </div>
+              </div>
 
-          {/* Course & Graduation Year Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700" htmlFor="course">
-                Course / Branch <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  id="course"
-                  name="course"
-                  type="text"
-                  placeholder="B.Tech CS"
-                  value={formData.course}
-                  onChange={handleChange}
-                  className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
-                  required
-                />
+              {/* Course & Graduation Year Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700" htmlFor="course">
+                    Course / Branch <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input
+                      id="course"
+                      name="course"
+                      type="text"
+                      placeholder="B.Tech CS"
+                      value={formData.course}
+                      onChange={handleChange}
+                      className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700" htmlFor="graduationYear">
+                    Graduation Year <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Input
+                      id="graduationYear"
+                      name="graduationYear"
+                      type="text"
+                      placeholder="2026"
+                      value={formData.graduationYear}
+                      onChange={handleChange}
+                      className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700" htmlFor="designation">
+                  Designation / Role <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <Briefcase className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input
+                    id="designation"
+                    name="designation"
+                    type="text"
+                    placeholder="Principal Architect"
+                    value={formData.designation}
+                    onChange={handleChange}
+                    className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700" htmlFor="organization">
+                  Organization / Company <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <Input
+                    id="organization"
+                    name="organization"
+                    type="text"
+                    placeholder="TechCorp India"
+                    value={formData.organization}
+                    onChange={handleChange}
+                    className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
+                    required
+                  />
+                </div>
               </div>
             </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700" htmlFor="graduationYear">
-                Graduation Year <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <Input
-                  id="graduationYear"
-                  name="graduationYear"
-                  type="text"
-                  placeholder="2026"
-                  value={formData.graduationYear}
-                  onChange={handleChange}
-                  className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
-                  required
-                />
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Password & Confirm Password Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -302,8 +414,10 @@ export default function SignupPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Creating account...
               </>
+            ) : role === "judge" ? (
+              "Create Judge account"
             ) : (
-              "Create account"
+              "Create Participant account"
             )}
           </Button>
         </form>

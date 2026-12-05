@@ -12,12 +12,14 @@ export interface ICertificate {
 export interface IParticipant extends Document {
   email: string;
   passwordHash: string;
-  role: "participant";
+  role: "participant" | "judge";
   fullName: string;
   phone?: string;
   college?: string;
   course?: string;
   graduationYear?: string;
+  designation?: string;
+  organization?: string;
   bio?: string;
   skills: string[];
   points: number;
@@ -61,7 +63,7 @@ const ParticipantSchema = new Schema<IParticipant>(
     },
     role: {
       type: String,
-      enum: ["participant"],
+      enum: ["participant", "judge"],
       default: "participant",
     },
     fullName: {
@@ -89,6 +91,16 @@ const ParticipantSchema = new Schema<IParticipant>(
       trim: true,
       default: "",
     },
+    designation: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    organization: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     bio: {
       type: String,
       trim: true,
@@ -104,7 +116,7 @@ const ParticipantSchema = new Schema<IParticipant>(
     },
     badges: {
       type: [String],
-      default: ["Student Hacker", "Early Bird"],
+      default: ["Student Hacker"],
     },
     certificates: {
       type: [CertificateSchema],
@@ -112,15 +124,25 @@ const ParticipantSchema = new Schema<IParticipant>(
     },
     resumeUrl: {
       type: String,
+      trim: true,
       default: "",
     },
     links: {
-      github: { type: String, default: "" },
-      linkedin: { type: String, default: "" },
-      portfolio: { type: String, default: "" },
+      github: { type: String, trim: true, default: "" },
+      linkedin: { type: String, trim: true, default: "" },
+      portfolio: { type: String, trim: true, default: "" },
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (_doc, ret: any) => {
+        ret.id = ret._id.toString();
+        delete ret.passwordHash;
+        return ret;
+      },
+    },
+  }
 );
 
 ParticipantSchema.methods.comparePassword = async function (password: string): Promise<boolean> {

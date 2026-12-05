@@ -3,7 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, ArrowLeft, Loader2, AlertCircle, Sparkles } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  ArrowLeft,
+  Loader2,
+  AlertCircle,
+  GraduationCap,
+  ShieldCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { login } from "@/lib/participant/api";
@@ -11,6 +19,7 @@ import { toast } from "sonner";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [role, setRole] = React.useState<"participant" | "judge">("participant");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -27,9 +36,13 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const data = await login({ email: email.trim(), password });
+      const data = await login({ email: email.trim(), password, role });
       toast.success(`Welcome back, ${data.participant.fullName}!`);
-      router.push("/participant/dashboard");
+      if (data.participant.role === "judge") {
+        router.push("/judge/dashboard");
+      } else {
+        router.push("/participant/dashboard");
+      }
     } catch (err: any) {
       setError(err?.message || "Invalid email address or password.");
       toast.error(err?.message || "Login failed. Please check your credentials.");
@@ -41,7 +54,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/70 via-slate-50 to-slate-100">
       <Link
-        href="/participant/dashboard"
+        href={role === "judge" ? "/judge/dashboard" : "/participant/dashboard"}
         className="fixed top-5 left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -50,21 +63,69 @@ export default function LoginPage() {
 
       <div className="w-full max-w-[420px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
         {/* Brand header */}
-        <div className="flex flex-col items-center gap-2 mb-6 text-center">
+        <div className="flex flex-col items-center gap-2 mb-5 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="https://res.cloudinary.com/payb7fsq/image/upload/v1791981789/Hack_Kro_Logo.png"
             alt="HackKro Logo"
             className="h-11 w-auto object-contain"
           />
-          <span className="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
-            Participant Portal
+          <span
+            className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full ${
+              role === "judge"
+                ? "bg-indigo-100 text-indigo-700"
+                : "bg-blue-100 text-blue-700"
+            }`}
+          >
+            {role === "judge" ? "Judge Portal" : "Participant Portal"}
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
             Welcome back
           </h1>
           <p className="text-xs text-slate-500">
-            Sign in to track your competitions, teams, and submissions.
+            {role === "judge"
+              ? "Sign in to review assigned submissions and submit evaluations."
+              : "Sign in to track your competitions, teams, and submissions."}
           </p>
+        </div>
+
+        {/* Role Selector (Participant vs Judge) */}
+        <div className="mb-5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Sign in as
+          </p>
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+            <button
+              type="button"
+              onClick={() => {
+                setRole("participant");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                role === "participant"
+                  ? "bg-white text-blue-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              Participant
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("judge");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                role === "judge"
+                  ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Judge
+            </button>
+          </div>
         </div>
 
         {/* Error Alert */}
@@ -87,7 +148,9 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={
+                  role === "judge" ? "judge.mehta@hackkro.com" : "you@example.com"
+                }
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
@@ -125,8 +188,10 @@ export default function LoginPage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Signing in...
               </>
+            ) : role === "judge" ? (
+              "Sign in as Judge"
             ) : (
-              "Sign in"
+              "Sign in as Participant"
             )}
           </Button>
         </form>
