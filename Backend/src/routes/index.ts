@@ -7,6 +7,7 @@ import teamRoutes from "./team.routes";
 import submissionRoutes from "./submission.routes";
 import notificationRoutes from "./notification.routes";
 import judgeRoutes from "./judge.routes";
+import placementRoutes from "./placement.routes";
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use("/teams", teamRoutes);
 router.use("/submissions", submissionRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/judge", judgeRoutes);
+router.use("/placement", placementRoutes);
 
 export default router;

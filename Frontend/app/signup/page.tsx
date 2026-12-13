@@ -21,9 +21,11 @@ import { Input } from "@/components/ui/input";
 import { signup } from "@/lib/participant/api";
 import { toast } from "sonner";
 
+type PortalRole = "participant" | "judge" | "placement_officer";
+
 export default function SignupPage() {
   const router = useRouter();
-  const [role, setRole] = React.useState<"participant" | "judge">("participant");
+  const [role, setRole] = React.useState<PortalRole>("participant");
 
   const [formData, setFormData] = React.useState({
     fullName: "",
@@ -76,11 +78,19 @@ export default function SignupPage() {
       }
     } else {
       if (!formData.designation.trim()) {
-        setError("Please enter your designation / role title (e.g. Senior Engineer).");
+        setError(
+          role === "judge"
+            ? "Please enter your designation / role title (e.g. Senior Engineer)."
+            : "Please enter your designation (e.g. Training & Placement Officer)."
+        );
         return;
       }
       if (!formData.organization.trim()) {
-        setError("Please enter your organization / company name.");
+        setError(
+          role === "judge"
+            ? "Please enter your organization / company name."
+            : "Please enter your college / placement cell name."
+        );
         return;
       }
     }
@@ -137,7 +147,7 @@ export default function SignupPage() {
         Back to Sign in
       </Link>
 
-      <div className="w-full max-w-[480px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
+      <div className="w-full max-w-[490px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-2 mb-5 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -150,10 +160,16 @@ export default function SignupPage() {
             className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full ${
               role === "judge"
                 ? "bg-indigo-100 text-indigo-700"
+                : role === "placement_officer"
+                ? "bg-emerald-100 text-emerald-700"
                 : "bg-blue-100 text-blue-700"
             }`}
           >
-            {role === "judge" ? "Judge Portal" : "Participant Portal"}
+            {role === "judge"
+              ? "Judge Portal"
+              : role === "placement_officer"
+              ? "Placement Portal"
+              : "Participant Portal"}
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
             Create your account
@@ -161,29 +177,31 @@ export default function SignupPage() {
           <p className="text-xs text-slate-500">
             {role === "judge"
               ? "Register as an evaluator to review assigned hackathon submissions."
+              : role === "placement_officer"
+              ? "Register as a placement officer to manage campus placement drives."
               : "Join national hackathons, ideathons, and hiring challenges."}
           </p>
         </div>
 
-        {/* Role Selector (Participant vs Judge) */}
+        {/* Role Selector (Participant vs Judge vs Placement) */}
         <div className="mb-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
             Register as
           </p>
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
             <button
               type="button"
               onClick={() => {
                 setRole("participant");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
                 role === "participant"
                   ? "bg-white text-blue-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <GraduationCap className="h-3.5 w-3.5" />
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
               Participant
             </button>
             <button
@@ -192,14 +210,29 @@ export default function SignupPage() {
                 setRole("judge");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
                 role === "judge"
                   ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <ShieldCheck className="h-3.5 w-3.5" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               Judge
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("placement_officer");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
+                role === "placement_officer"
+                  ? "bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Briefcase className="h-3.5 w-3.5 shrink-0" />
+              Placement
             </button>
           </div>
         </div>
@@ -214,7 +247,6 @@ export default function SignupPage() {
 
         {/* Signup Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Full Name */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700" htmlFor="fullName">
               Full Name <span className="text-red-500">*</span>
@@ -226,7 +258,13 @@ export default function SignupPage() {
                 name="fullName"
                 type="text"
                 autoComplete="name"
-                placeholder={role === "judge" ? "Dr. Vikram Mehta" : "Aarav Sharma"}
+                placeholder={
+                  role === "judge"
+                    ? "Dr. Vikram Mehta"
+                    : role === "placement_officer"
+                    ? "Prof. Rajeev Kulkarni"
+                    : "Aarav Sharma"
+                }
                 value={formData.fullName}
                 onChange={handleChange}
                 className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
@@ -235,7 +273,6 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Email Address */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700" htmlFor="email">
               Email Address <span className="text-red-500">*</span>
@@ -258,7 +295,6 @@ export default function SignupPage() {
 
           {role === "participant" ? (
             <>
-              {/* College Name */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700" htmlFor="college">
                   College / University Name <span className="text-red-500">*</span>
@@ -278,7 +314,6 @@ export default function SignupPage() {
                 </div>
               </div>
 
-              {/* Course & Graduation Year Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700" htmlFor="course">
@@ -331,7 +366,9 @@ export default function SignupPage() {
                     id="designation"
                     name="designation"
                     type="text"
-                    placeholder="Principal Architect"
+                    placeholder={
+                      role === "judge" ? "Principal Architect" : "Training & Placement Officer"
+                    }
                     value={formData.designation}
                     onChange={handleChange}
                     className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
@@ -342,7 +379,8 @@ export default function SignupPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700" htmlFor="organization">
-                  Organization / Company <span className="text-red-500">*</span>
+                  {role === "judge" ? "Organization / Company" : "College / Placement Cell"}{" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -350,7 +388,9 @@ export default function SignupPage() {
                     id="organization"
                     name="organization"
                     type="text"
-                    placeholder="TechCorp India"
+                    placeholder={
+                      role === "judge" ? "TechCorp India" : "Campus Placement Cell"
+                    }
                     value={formData.organization}
                     onChange={handleChange}
                     className="pl-9 h-10 text-xs sm:text-sm border-slate-200 focus-visible:ring-blue-600"
@@ -361,7 +401,6 @@ export default function SignupPage() {
             </div>
           )}
 
-          {/* Password & Confirm Password Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700" htmlFor="password">
@@ -416,6 +455,8 @@ export default function SignupPage() {
               </>
             ) : role === "judge" ? (
               "Create Judge account"
+            ) : role === "placement_officer" ? (
+              "Create Placement Officer account"
             ) : (
               "Create Participant account"
             )}

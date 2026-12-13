@@ -8,7 +8,11 @@ import { signupSchema, loginSchema } from "../validators/auth.validator";
 import { sendSuccess, sendError } from "../utils/response";
 import { AuthenticatedRequest } from "../middleware/auth.middleware";
 
-function generateToken(participantId: string, email: string, role: "participant" | "judge") {
+function generateToken(
+  participantId: string,
+  email: string,
+  role: "participant" | "judge" | "placement_officer"
+) {
   return jwt.sign(
     { id: participantId, email, role },
     ENV.JWT_SECRET,
@@ -42,7 +46,14 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
     }
 
     const passwordHash = await bcrypt.hash(validated.password, 10);
-    const assignedRole = validated.role; // only "participant" | "judge" permitted by Zod schema
+    const assignedRole = validated.role; // only "participant" | "judge" | "placement_officer"
+    const roleBadge =
+      assignedRole === "judge"
+        ? ["Verified Judge"]
+        : assignedRole === "placement_officer"
+        ? ["Placement Officer"]
+        : ["Student Hacker"];
+
     const participant = await Participant.create({
       email: validated.email.toLowerCase(),
       passwordHash,
@@ -54,8 +65,8 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
       designation: validated.designation || "",
       organization: validated.organization || "",
       role: assignedRole,
-      points: assignedRole === "judge" ? 0 : 120,
-      badges: assignedRole === "judge" ? ["Verified Judge"] : ["Student Hacker"],
+      points: assignedRole === "participant" ? 120 : 0,
+      badges: roleBadge,
     });
 
     if (assignedRole === "judge") {
@@ -84,13 +95,18 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
     const profileData = participant.toObject();
     delete (profileData as any).passwordHash;
 
+    const roleLabel =
+      assignedRole === "judge"
+        ? "Judge"
+        : assignedRole === "placement_officer"
+        ? "Placement Officer"
+        : "Participant";
+
     // Requirement: After successful registration, redirect to Login page without auto-login
     return sendSuccess(
       res,
       { participant: profileData },
-      `${
-        assignedRole === "judge" ? "Judge" : "Participant"
-      } account registered successfully. Please sign in with your credentials.`,
+      `${roleLabel} account registered successfully. Please sign in with your credentials.`,
       201
     );
   } catch (err) {
@@ -114,7 +130,12 @@ export async function login(req: Request, res: Response, next: NextFunction) {
 
     const role = participant.role || "participant";
     if (validated.role && validated.role !== role) {
-      const actualLabel = role === "judge" ? "Judge" : "Participant";
+      const actualLabel =
+        role === "judge"
+          ? "Judge"
+          : role === "placement_officer"
+          ? "Placement Officer"
+          : "Participant";
       return sendError(
         res,
         `This account is registered as a ${actualLabel}. Please switch to the ${actualLabel} option to sign in.`,

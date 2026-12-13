@@ -46,7 +46,7 @@ export interface Certificate {
 
 export interface ParticipantProfile {
   id: string;
-  role?: 'participant' | 'judge';
+  role?: 'participant' | 'judge' | 'placement_officer';
   fullName: string;
   email: string;
   phone?: string;

@@ -4,6 +4,8 @@ import { ENV } from "../config/env";
 import { Participant, IParticipant } from "../models/participant.model";
 import { sendError } from "../utils/response";
 
+export type UserRole = "participant" | "judge" | "placement_officer";
+
 export interface AuthenticatedRequest extends Request {
   participant?: IParticipant;
 }
@@ -11,7 +13,7 @@ export interface AuthenticatedRequest extends Request {
 async function verifyAndAttachUser(
   req: AuthenticatedRequest,
   res: Response,
-  allowedRoles: Array<"participant" | "judge">
+  allowedRoles: UserRole[]
 ): Promise<IParticipant | null> {
   let token = req.cookies?.token;
 
@@ -34,7 +36,7 @@ async function verifyAndAttachUser(
     role: string;
   };
 
-  if (!allowedRoles.includes(decoded.role as "participant" | "judge")) {
+  if (!allowedRoles.includes(decoded.role as UserRole)) {
     sendError(
       res,
       `Unauthorized role: Access restricted to ${allowedRoles.join(" or ")} accounts.`,
@@ -94,13 +96,33 @@ export async function requireJudgeAuth(
   }
 }
 
+export async function requirePlacementOfficerAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const user = await verifyAndAttachUser(req, res, ["placement_officer"]);
+    if (user) next();
+  } catch (err: any) {
+    if (err.name === "TokenExpiredError") {
+      return sendError(res, "Session expired. Please log in again.", 401);
+    }
+    return sendError(res, "Invalid authentication credentials.", 401);
+  }
+}
+
 export async function requireAnyAuth(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) {
   try {
-    const user = await verifyAndAttachUser(req, res, ["participant", "judge"]);
+    const user = await verifyAndAttachUser(req, res, [
+      "participant",
+      "judge",
+      "placement_officer",
+    ]);
     if (user) next();
   } catch (err: any) {
     if (err.name === "TokenExpiredError") {

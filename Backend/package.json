@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "test": "node --test dist/tests/*.js || ts-node tests/api.test.ts",
     "test:auth": "ts-node tests/auth-flow.test.ts",
-    "test:judge": "ts-node tests/judge-flow.test.ts"
+    "test:judge": "ts-node tests/judge-flow.test.ts",
+    "test:placement": "ts-node tests/placement-flow.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

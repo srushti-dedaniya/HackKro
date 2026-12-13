@@ -30,6 +30,9 @@ export default function ParticipantLayout({
         } else if (user.role === "judge") {
           setIsAuthenticated(false);
           router.replace("/judge/dashboard");
+        } else if (user.role === "placement_officer") {
+          setIsAuthenticated(false);
+          router.replace("/placement/dashboard");
         } else {
           setIsAuthenticated(true);
         }

@@ -11,15 +11,18 @@ import {
   AlertCircle,
   GraduationCap,
   ShieldCheck,
+  Briefcase,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { login } from "@/lib/participant/api";
 import { toast } from "sonner";
 
+type PortalRole = "participant" | "judge" | "placement_officer";
+
 export default function LoginPage() {
   const router = useRouter();
-  const [role, setRole] = React.useState<"participant" | "judge">("participant");
+  const [role, setRole] = React.useState<PortalRole>("participant");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -40,6 +43,8 @@ export default function LoginPage() {
       toast.success(`Welcome back, ${data.participant.fullName}!`);
       if (data.participant.role === "judge") {
         router.push("/judge/dashboard");
+      } else if (data.participant.role === "placement_officer") {
+        router.push("/placement/dashboard");
       } else {
         router.push("/participant/dashboard");
       }
@@ -51,17 +56,31 @@ export default function LoginPage() {
     }
   };
 
+  const portalLabel =
+    role === "judge"
+      ? "Judge Portal"
+      : role === "placement_officer"
+      ? "Placement Portal"
+      : "Participant Portal";
+
+  const backHref =
+    role === "judge"
+      ? "/judge/dashboard"
+      : role === "placement_officer"
+      ? "/placement/dashboard"
+      : "/participant/dashboard";
+
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/70 via-slate-50 to-slate-100">
       <Link
-        href={role === "judge" ? "/judge/dashboard" : "/participant/dashboard"}
+        href={backHref}
         className="fixed top-5 left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Dashboard
       </Link>
 
-      <div className="w-full max-w-[420px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
+      <div className="w-full max-w-[440px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-2 mb-5 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -74,10 +93,12 @@ export default function LoginPage() {
             className={`text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full ${
               role === "judge"
                 ? "bg-indigo-100 text-indigo-700"
+                : role === "placement_officer"
+                ? "bg-emerald-100 text-emerald-700"
                 : "bg-blue-100 text-blue-700"
             }`}
           >
-            {role === "judge" ? "Judge Portal" : "Participant Portal"}
+            {portalLabel}
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
             Welcome back
@@ -85,29 +106,31 @@ export default function LoginPage() {
           <p className="text-xs text-slate-500">
             {role === "judge"
               ? "Sign in to review assigned submissions and submit evaluations."
+              : role === "placement_officer"
+              ? "Sign in to manage campus drives, candidates, and placement reports."
               : "Sign in to track your competitions, teams, and submissions."}
           </p>
         </div>
 
-        {/* Role Selector (Participant vs Judge) */}
+        {/* Role Selector (Participant vs Judge vs Placement Officer) */}
         <div className="mb-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
             Sign in as
           </p>
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
             <button
               type="button"
               onClick={() => {
                 setRole("participant");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
                 role === "participant"
                   ? "bg-white text-blue-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <GraduationCap className="h-3.5 w-3.5" />
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
               Participant
             </button>
             <button
@@ -116,14 +139,29 @@ export default function LoginPage() {
                 setRole("judge");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
                 role === "judge"
                   ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <ShieldCheck className="h-3.5 w-3.5" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
               Judge
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("placement_officer");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
+                role === "placement_officer"
+                  ? "bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Briefcase className="h-3.5 w-3.5 shrink-0" />
+              Placement
             </button>
           </div>
         </div>
@@ -149,7 +187,11 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 placeholder={
-                  role === "judge" ? "judge.mehta@hackkro.com" : "you@example.com"
+                  role === "judge"
+                    ? "judge.mehta@hackkro.com"
+                    : role === "placement_officer"
+                    ? "placement.officer@hackkro.com"
+                    : "you@example.com"
                 }
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -190,6 +232,8 @@ export default function LoginPage() {
               </>
             ) : role === "judge" ? (
               "Sign in as Judge"
+            ) : role === "placement_officer" ? (
+              "Sign in as Placement Officer"
             ) : (
               "Sign in as Participant"
             )}

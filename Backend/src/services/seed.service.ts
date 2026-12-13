@@ -8,6 +8,8 @@ import { Submission } from "../models/submission.model";
 import { Notification } from "../models/notification.model";
 import { Rubric } from "../models/rubric.model";
 import { JudgeAssignment } from "../models/judge-assignment.model";
+import { PlacementDrive } from "../models/placement-drive.model";
+import { PlacementApplication } from "../models/placement-application.model";
 
 function daysFromNow(days: number): string {
   const d = new Date();
@@ -708,6 +710,243 @@ export async function seedDatabaseIfNeeded() {
         },
       ]);
       console.log("✅ Seeded scoped judge assignments for Judge 1 & Judge 2.");
+    }
+
+    // 5. Seed Placement Officer, Academic Student Profiles, Placement Drives & Applications
+    let officer = await Participant.findOne({ email: "placement.officer@hackkro.com" });
+    if (!officer) {
+      const officerHash = await bcrypt.hash("PlacementPass123!", 10);
+      officer = await Participant.create({
+        email: "placement.officer@hackkro.com",
+        passwordHash: officerHash,
+        role: "placement_officer",
+        fullName: "Prof. Rajeev Kulkarni",
+        phone: "+91 98100 44556",
+        designation: "Training & Placement Officer",
+        organization: "HackKro Campus Placement Cell",
+        bio: "Coordinating campus recruitment drives, corporate relations, and student placement readiness.",
+        skills: ["Campus Recruitment", "Career Counseling", "Corporate Relations"],
+        points: 0,
+        badges: ["Placement Officer"],
+      });
+      console.log(
+        "✅ Seeded Placement Officer: placement.officer@hackkro.com (PlacementPass123!)"
+      );
+    }
+
+    // Ensure baseline CGPA / academicYear exist on default students & seed 3 additional branch students
+    await Participant.updateOne(
+      { email: "aarav.sharma@example.com", cgpa: { $exists: false } },
+      { $set: { cgpa: 8.85, academicYear: "3rd Year", placementStatus: "Unplaced" } }
+    );
+    await Participant.updateOne(
+      { email: "diya.patel@example.com" },
+      {
+        $set: {
+          cgpa: 9.15,
+          academicYear: "Final Year",
+          skills: ["React", "TypeScript", "Node.js", "AWS", "System Design"],
+        },
+      }
+    );
+
+    const extraStudents = [
+      {
+        email: "rohan.mehta@example.com",
+        fullName: "Rohan Mehta",
+        college: "Netaji Subhas Institute of Technology",
+        course: "B.Tech Information Technology",
+        graduationYear: "2026",
+        academicYear: "Final Year",
+        cgpa: 8.45,
+        skills: ["Java", "Spring Boot", "PostgreSQL", "Docker", "Microservices"],
+        placementStatus: "Unplaced" as const,
+      },
+      {
+        email: "ishita.rao@example.com",
+        fullName: "Ishita Rao",
+        college: "Netaji Subhas Institute of Technology",
+        course: "B.Tech Electronics & Communication",
+        graduationYear: "2026",
+        academicYear: "Final Year",
+        cgpa: 8.72,
+        skills: ["Python", "Embedded C", "Machine Learning", "TensorFlow", "SQL"],
+        placementStatus: "Unplaced" as const,
+      },
+      {
+        email: "kabir.verma@example.com",
+        fullName: "Kabir Verma",
+        college: "Delhi Technological University",
+        course: "B.Tech Computer Science",
+        graduationYear: "2025",
+        academicYear: "Final Year",
+        cgpa: 7.95,
+        skills: ["JavaScript", "React", "MongoDB", "Express", "Tailwind CSS"],
+        placementStatus: "Unplaced" as const,
+      },
+    ];
+
+    for (const st of extraStudents) {
+      const exists = await Participant.findOne({ email: st.email });
+      if (!exists) {
+        const hash = await bcrypt.hash("Password123!", 10);
+        await Participant.create({
+          ...st,
+          passwordHash: hash,
+          role: "participant",
+        });
+      }
+    }
+
+    const driveCount = await PlacementDrive.countDocuments();
+    if (driveCount === 0) {
+      const drives = await PlacementDrive.create([
+        {
+          companyName: "FinStack Technologies",
+          jobTitle: "Software Development Engineer - I",
+          jobDescription:
+            "Build high-throughput payment reconciliation services, real-time fraud pipelines, and distributed settlement APIs.",
+          jobLocation: "Bengaluru (Hybrid)",
+          requiredSkills: ["TypeScript", "Node.js", "PostgreSQL", "System Design"],
+          eligibilityCriteria: "B.Tech CSE/IT with minimum 7.5 CGPA and zero active backlogs.",
+          eligibleBranches: ["B.Tech Computer Science", "B.Tech Information Technology", "CSE", "IT"],
+          minCgpa: 7.5,
+          graduationYear: "2026",
+          packageCtc: "16 LPA",
+          applicationDeadline: new Date(daysFromNow(7)),
+          driveDate: new Date(daysFromNow(12)),
+          vacancies: 8,
+          status: "Active",
+          createdBy: officer._id,
+        },
+        {
+          companyName: "CloudScale Systems",
+          jobTitle: "Backend & Cloud Infrastructure Engineer",
+          jobDescription:
+            "Work on Kubernetes automation, observability pipelines, and multi-region SaaS deployments.",
+          jobLocation: "Pune / Remote",
+          requiredSkills: ["Java", "Docker", "Microservices", "AWS"],
+          eligibilityCriteria: "Open to CSE, IT, and ECE students with CGPA >= 7.0.",
+          eligibleBranches: ["CSE", "IT", "ECE", "B.Tech Computer Science", "B.Tech Information Technology"],
+          minCgpa: 7.0,
+          graduationYear: "2026",
+          packageCtc: "14 LPA",
+          applicationDeadline: new Date(daysFromNow(10)),
+          driveDate: new Date(daysFromNow(16)),
+          vacancies: 6,
+          status: "Active",
+          createdBy: officer._id,
+        },
+        {
+          companyName: "NovaAI Analytics",
+          jobTitle: "Associate ML & Data Engineer",
+          jobDescription:
+            "Develop LLM evaluation pipelines, vector search indexes, and enterprise analytics dashboards.",
+          jobLocation: "Hyderabad",
+          requiredSkills: ["Python", "Machine Learning", "SQL", "TensorFlow"],
+          eligibilityCriteria: "CGPA >= 8.0 across CSE, IT, and ECE branches.",
+          eligibleBranches: ["CSE", "IT", "ECE"],
+          minCgpa: 8.0,
+          graduationYear: "2026",
+          packageCtc: "18 LPA",
+          applicationDeadline: new Date(daysFromNow(15)),
+          driveDate: new Date(daysFromNow(22)),
+          vacancies: 4,
+          status: "Upcoming",
+          createdBy: officer._id,
+        },
+        {
+          companyName: "PixelForge Digital",
+          jobTitle: "Frontend Product Engineer",
+          jobDescription:
+            "Craft accessible React and Next.js design systems for enterprise SaaS products.",
+          jobLocation: "Gurugram",
+          requiredSkills: ["React", "TypeScript", "Tailwind CSS"],
+          eligibilityCriteria: "All engineering branches with strong frontend portfolio.",
+          eligibleBranches: ["CSE", "IT", "ECE"],
+          minCgpa: 6.5,
+          graduationYear: "2025",
+          packageCtc: "11 LPA",
+          applicationDeadline: new Date(daysFromNow(-10)),
+          driveDate: new Date(daysFromNow(-5)),
+          vacancies: 3,
+          status: "Closed",
+          createdBy: officer._id,
+        },
+      ]);
+
+      const rohan = await Participant.findOne({ email: "rohan.mehta@example.com" });
+      const ishita = await Participant.findOne({ email: "ishita.rao@example.com" });
+      const kabir = await Participant.findOne({ email: "kabir.verma@example.com" });
+
+      const appSeeds: any[] = [];
+      if (participant2) {
+        appSeeds.push({
+          driveId: drives[0]._id,
+          studentId: participant2._id,
+          status: "Selected",
+          notes: "Cleared all 3 technical & system design rounds with top evaluation.",
+        });
+        await Participant.updateOne(
+          { _id: participant2._id },
+          {
+            $set: {
+              placementStatus: "Placed",
+              placedCompany: drives[0].companyName,
+              placedRole: drives[0].jobTitle,
+              placedPackage: drives[0].packageCtc,
+            },
+          }
+        );
+      }
+      if (participant) {
+        appSeeds.push({
+          driveId: drives[0]._id,
+          studentId: participant._id,
+          status: "Interview",
+          notes: "Shortlisted after OA; scheduled for final system architecture round.",
+        });
+      }
+      if (rohan) {
+        appSeeds.push({
+          driveId: drives[1]._id,
+          studentId: rohan._id,
+          status: "Shortlisted",
+          notes: "Strong Java & Docker background.",
+        });
+      }
+      if (ishita) {
+        appSeeds.push({
+          driveId: drives[2]._id,
+          studentId: ishita._id,
+          status: "Applied",
+          notes: "Meets 8.0+ CGPA criteria.",
+        });
+      }
+      if (kabir) {
+        appSeeds.push({
+          driveId: drives[3]._id,
+          studentId: kabir._id,
+          status: "Selected",
+          notes: "Offered full-time Frontend Product Engineer role.",
+        });
+        await Participant.updateOne(
+          { _id: kabir._id },
+          {
+            $set: {
+              placementStatus: "Placed",
+              placedCompany: drives[3].companyName,
+              placedRole: drives[3].jobTitle,
+              placedPackage: drives[3].packageCtc,
+            },
+          }
+        );
+      }
+
+      if (appSeeds.length > 0) {
+        await PlacementApplication.insertMany(appSeeds);
+      }
+      console.log(`✅ Seeded ${drives.length} placement drives & ${appSeeds.length} applications.`);
     }
   } catch (error) {
     console.error("⚠️ Error seeding database:", error);

@@ -12,12 +12,18 @@ export interface ICertificate {
 export interface IParticipant extends Document {
   email: string;
   passwordHash: string;
-  role: "participant" | "judge";
+  role: "participant" | "judge" | "placement_officer";
   fullName: string;
   phone?: string;
   college?: string;
   course?: string;
   graduationYear?: string;
+  academicYear?: string;
+  cgpa?: number;
+  placementStatus?: "Placed" | "Unplaced";
+  placedCompany?: string;
+  placedRole?: string;
+  placedPackage?: string;
   designation?: string;
   organization?: string;
   bio?: string;
@@ -63,7 +69,7 @@ const ParticipantSchema = new Schema<IParticipant>(
     },
     role: {
       type: String,
-      enum: ["participant", "judge"],
+      enum: ["participant", "judge", "placement_officer"],
       default: "participant",
     },
     fullName: {
@@ -87,6 +93,37 @@ const ParticipantSchema = new Schema<IParticipant>(
       default: "",
     },
     graduationYear: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    academicYear: {
+      type: String,
+      trim: true,
+      default: "Final Year",
+    },
+    cgpa: {
+      type: Number,
+      min: 0,
+      max: 10,
+      default: 8.0,
+    },
+    placementStatus: {
+      type: String,
+      enum: ["Placed", "Unplaced"],
+      default: "Unplaced",
+    },
+    placedCompany: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    placedRole: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    placedPackage: {
       type: String,
       trim: true,
       default: "",
