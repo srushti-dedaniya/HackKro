@@ -72,15 +72,17 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/70 via-slate-50 to-slate-100">
-      <Link
-        href={backHref}
-        className="fixed top-5 left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Dashboard
-      </Link>
+      <div className="w-full max-w-[440px] mb-3 sm:mb-0">
+        <Link
+          href={backHref}
+          className="sm:fixed sm:top-5 sm:left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Dashboard
+        </Link>
+      </div>
 
-      <div className="w-full max-w-[440px] rounded-2xl border border-slate-200/90 bg-white p-7 sm:p-8 shadow-md">
+      <div className="w-full max-w-[440px] rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-md">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-2 mb-5 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,14 +126,14 @@ export default function LoginPage() {
                 setRole("participant");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
                 role === "participant"
                   ? "bg-white text-blue-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-              Participant
+              <span className="truncate">Participant</span>
             </button>
             <button
               type="button"
@@ -139,14 +141,14 @@ export default function LoginPage() {
                 setRole("judge");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
                 role === "judge"
                   ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              Judge
+              <span className="truncate">Judge</span>
             </button>
             <button
               type="button"
@@ -154,14 +156,14 @@ export default function LoginPage() {
                 setRole("placement_officer");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-2 rounded-lg text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
                 role === "placement_officer"
                   ? "bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Briefcase className="h-3.5 w-3.5 shrink-0" />
-              Placement
+              <span className="truncate">Placement</span>
             </button>
           </div>
         </div>

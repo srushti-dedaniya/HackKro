@@ -218,7 +218,7 @@ export default function OpportunityDetailPage() {
         {/* Left Column (2 Cols): Tabs & Information */}
         <div className="lg:col-span-2 space-y-6">
           {/* Tab Navigation */}
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-1">
+          <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 pb-1 overflow-x-auto">
             {[
               { key: "overview", label: "Overview & Eligibility" },
               { key: "rounds", label: "Rounds & Timeline" },
@@ -228,7 +228,7 @@ export default function OpportunityDetailPage() {
               <button
                 key={t.key}
                 onClick={() => setActiveTab(t.key as any)}
-                className={`px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all border-b-2 -mb-1 ${
+                className={`whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all border-b-2 -mb-1 ${
                   activeTab === t.key
                     ? "border-blue-600 text-blue-600"
                     : "border-transparent text-slate-500 hover:text-slate-900"

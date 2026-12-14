@@ -98,13 +98,13 @@ export function CompetitionsTab({
         </div>
 
         {/* Filter Buttons & Refresh */}
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+          <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-1 shadow-2xs">
             {FILTERS.map((f) => (
               <button
                 key={f.key}
                 onClick={() => setStatusFilter(f.key)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
                   statusFilter === f.key
                     ? "bg-blue-600 text-white shadow-2xs"
                     : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"

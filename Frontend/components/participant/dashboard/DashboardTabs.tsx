@@ -46,24 +46,24 @@ export function DashboardTabs({
         className="w-full"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <TabsList className="w-full sm:w-auto grid grid-cols-3 sm:flex p-1 bg-white border border-slate-200/90 shadow-2xs">
-            <TabsTrigger value="competitions" className="text-xs sm:text-sm font-semibold">
+          <TabsList className="w-full sm:w-auto flex items-center justify-start overflow-x-auto p-1 bg-white border border-slate-200/90 shadow-2xs">
+            <TabsTrigger value="competitions" className="shrink-0 text-xs sm:text-sm font-semibold">
               <Trophy className="h-4 w-4" />
               <span>My Competitions</span>
-              <span className="hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-[11px] text-slate-700">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-[11px] text-slate-700">
                 {registrations.length}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="certificates" className="text-xs sm:text-sm font-semibold">
+            <TabsTrigger value="certificates" className="shrink-0 text-xs sm:text-sm font-semibold">
               <Award className="h-4 w-4" />
               <span>My Certificates</span>
-              <span className="hidden sm:inline-block ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-[11px] text-slate-700">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-[11px] text-slate-700">
                 {profile.certificates?.length || 0}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="profile" className="text-xs sm:text-sm font-semibold">
+            <TabsTrigger value="profile" className="shrink-0 text-xs sm:text-sm font-semibold">
               <User className="h-4 w-4" />
-              <span className="truncate">Profile Details &amp; Resume</span>
+              <span>Profile Details &amp; Resume</span>
             </TabsTrigger>
           </TabsList>
         </div>

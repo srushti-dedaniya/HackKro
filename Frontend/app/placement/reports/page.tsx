@@ -204,7 +204,7 @@ export default function PlacementReportsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {["all", "Placed", "Unplaced"].map((st) => (
               <button
                 key={st}
@@ -222,8 +222,8 @@ export default function PlacementReportsPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="overflow-x-auto -mx-1 px-1">
+          <table className="w-full min-w-[640px] text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider">
                 <th className="py-3 px-3 font-semibold">Student</th>

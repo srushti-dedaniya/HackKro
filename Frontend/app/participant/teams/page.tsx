@@ -101,7 +101,7 @@ export default function TeamsPage() {
             Manage your hackathon squads, share team join codes, and respond to member invitations.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           <Button
             variant="outline"
             size="sm"
@@ -187,9 +187,9 @@ export default function TeamsPage() {
                 className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:border-slate-300 transition-all space-y-4"
               >
                 {/* Team Card Header */}
-                <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-lg font-bold text-slate-900">{team.name}</h3>
                       {isLeader && (
                         <Badge variant="info" className="text-[10px] py-0 font-bold">
@@ -203,7 +203,7 @@ export default function TeamsPage() {
                   </div>
 
                   {/* Team Invite Code Chip */}
-                  <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5 pl-2.5">
+                  <div className="flex items-center gap-1.5 self-start bg-slate-50 border border-slate-200 rounded-lg p-1.5 pl-2.5 shrink-0">
                     <span className="text-[11px] text-slate-400 font-mono">Code:</span>
                     <span className="font-mono text-xs font-bold text-slate-900">
                       {team.code}
