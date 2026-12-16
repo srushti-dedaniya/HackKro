@@ -35,6 +35,11 @@ export default function PlacementLayout({
           return;
         }
 
+        if (user.role === "mentor") {
+          router.replace("/mentor/dashboard");
+          return;
+        }
+
         if (user.role !== "placement_officer") {
           router.replace("/participant/dashboard");
           return;

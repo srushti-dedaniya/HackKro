@@ -8,6 +8,7 @@ import submissionRoutes from "./submission.routes";
 import notificationRoutes from "./notification.routes";
 import judgeRoutes from "./judge.routes";
 import placementRoutes from "./placement.routes";
+import mentorRoutes from "./mentor.routes";
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use("/submissions", submissionRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/judge", judgeRoutes);
 router.use("/placement", placementRoutes);
+router.use("/mentor", mentorRoutes);
 
 export default router;

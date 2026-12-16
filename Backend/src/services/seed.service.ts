@@ -10,6 +10,10 @@ import { Rubric } from "../models/rubric.model";
 import { JudgeAssignment } from "../models/judge-assignment.model";
 import { PlacementDrive } from "../models/placement-drive.model";
 import { PlacementApplication } from "../models/placement-application.model";
+import { MentorAssignment } from "../models/mentor-assignment.model";
+import { MentoringSession } from "../models/mentoring-session.model";
+import { MentorMessage } from "../models/mentor-message.model";
+import { MentorFeedback } from "../models/mentor-feedback.model";
 
 function daysFromNow(days: number): string {
   const d = new Date();
@@ -947,6 +951,353 @@ export async function seedDatabaseIfNeeded() {
         await PlacementApplication.insertMany(appSeeds);
       }
       console.log(`✅ Seeded ${drives.length} placement drives & ${appSeeds.length} applications.`);
+    }
+
+    // 6. Seed Week 4 Mentor Accounts, Assigned Teams, Progress Milestones, Sessions, Doubts & Feedback
+    let mentor1 = await Participant.findOne({ email: "mentor.anand@hackkro.com" });
+    if (!mentor1) {
+      const mHash = await bcrypt.hash("MentorPass123!", 10);
+      mentor1 = await Participant.create({
+        email: "mentor.anand@hackkro.com",
+        passwordHash: mHash,
+        role: "mentor",
+        fullName: "Dr. Anand Joshi",
+        phone: "+91 98220 11223",
+        designation: "Principal Solutions Architect",
+        organization: "CloudScale Labs",
+        bio: "Guiding student hackathon teams on distributed architecture, FinTech APIs, AI/ML deployment, and live demo storytelling.",
+        expertiseAreas: ["Distributed Systems", "FinTech APIs", "Cloud Architecture", "Product Pitching"],
+        skills: ["TypeScript", "Node.js", "Next.js", "PostgreSQL", "AWS", "System Design"],
+        experienceYears: 11,
+        availabilityStatus: "Available",
+        availabilitySlots: [
+          { day: "Mon & Wed", timeRange: "6:00 PM - 8:00 PM IST" },
+          { day: "Saturday", timeRange: "11:00 AM - 2:00 PM IST" },
+        ],
+        points: 0,
+        badges: ["Verified Mentor", "Architecture Lead"],
+        links: {
+          github: "https://github.com/anandjoshi",
+          linkedin: "https://linkedin.com/in/anandjoshi",
+        },
+      });
+      console.log("✅ Seeded Mentor 1: mentor.anand@hackkro.com (MentorPass123!)");
+    }
+
+    let mentor2 = await Participant.findOne({ email: "mentor.priya@hackkro.com" });
+    if (!mentor2) {
+      const mHash2 = await bcrypt.hash("MentorPass123!", 10);
+      mentor2 = await Participant.create({
+        email: "mentor.priya@hackkro.com",
+        passwordHash: mHash2,
+        role: "mentor",
+        fullName: "Priya Nair",
+        phone: "+91 98220 77889",
+        designation: "Staff AI Engineer",
+        organization: "NovaAI Research",
+        bio: "Mentoring campus innovators on LLM workflows, UX polish, and rapid prototyping.",
+        expertiseAreas: ["Applied AI & LLMs", "Product UX", "Python Backends"],
+        skills: ["Python", "PyTorch", "React", "FastAPI"],
+        experienceYears: 8,
+        availabilityStatus: "Available",
+        availabilitySlots: [{ day: "Tue & Thu", timeRange: "5:30 PM - 7:30 PM IST" }],
+        points: 0,
+        badges: ["Verified Mentor"],
+      });
+      console.log("✅ Seeded Mentor 2: mentor.priya@hackkro.com (MentorPass123!)");
+    }
+
+    // Ensure at least 3 teams exist for realistic scoped Mentor assignments
+    let teamCodeCrafters = await Team.findOne({ opportunityId: "op6" });
+    let teamNeuralNinjas = await Team.findOne({ opportunityId: "op1" });
+    let teamCampusPulse = await Team.findOne({ code: "HK-CAMPUS" });
+
+    if (!teamCampusPulse) {
+      const rohanUser = await Participant.findOne({ email: "rohan.mehta@example.com" });
+      const ishitaUser = await Participant.findOne({ email: "ishita.rao@example.com" });
+      if (rohanUser) {
+        teamCampusPulse = await Team.create({
+          name: "CampusPulse",
+          opportunityId: "op2",
+          opportunityTitle: "Smart Campus Ideathon 2026",
+          code: "HK-CAMPUS",
+          maxSize: 3,
+          leaderId: rohanUser._id,
+          members: [
+            {
+              participantId: rohanUser._id,
+              name: rohanUser.fullName,
+              email: rohanUser.email,
+              role: "leader",
+              joinedAt: new Date(),
+            },
+            ...(ishitaUser
+              ? [
+                  {
+                    participantId: ishitaUser._id,
+                    name: ishitaUser.fullName,
+                    email: ishitaUser.email,
+                    role: "member" as const,
+                    joinedAt: new Date(),
+                  },
+                ]
+              : []),
+          ],
+        });
+      }
+    }
+
+    const mentorAssignmentCount = await MentorAssignment.countDocuments();
+    if (mentorAssignmentCount === 0) {
+      const createdAssignments: any[] = [];
+      if (teamCodeCrafters) {
+        createdAssignments.push({
+          mentorId: mentor1._id,
+          teamId: teamCodeCrafters._id,
+          opportunityId: teamCodeCrafters.opportunityId,
+          projectTitle: "FinTech Webhook & Reconciliation Engine",
+          projectDescription:
+            "Idempotent payment reconciliation pipeline with real-time settlement alerts and merchant anomaly dashboards.",
+          status: "On Track",
+          progressPercent: 67,
+          milestones: [
+            {
+              id: "m-cc-1",
+              title: "Architecture & Data Modeling",
+              description: "Finalize idempotency key strategy and ledger schemas.",
+              status: "completed",
+              completedAt: new Date(Date.now() - 4 * 24 * 3600 * 1000),
+            },
+            {
+              id: "m-cc-2",
+              title: "Webhook Ingestion & Retry Queue",
+              description: "Implement exponential backoff workers and signature checks.",
+              status: "completed",
+              completedAt: new Date(Date.now() - 1 * 24 * 3600 * 1000),
+            },
+            {
+              id: "m-cc-3",
+              title: "Load Testing & Demo Pitch Deck",
+              description: "Run 500 req/s stress benchmark and polish final jury slides.",
+              status: "in_progress",
+              dueDate: new Date(daysFromNow(3)),
+            },
+          ],
+          updates: [
+            {
+              id: "upd-cc-1",
+              authorName: teamCodeCrafters.members[0]?.name || "Aarav Sharma",
+              authorRole: "team",
+              message: "Webhook signature verifier and MongoDB ledger write-ahead log completed.",
+              createdAt: new Date(Date.now() - 12 * 3600 * 1000),
+            },
+          ],
+          assignedBy: "HackKro Organizer System",
+        });
+      }
+
+      if (teamNeuralNinjas) {
+        createdAssignments.push({
+          mentorId: mentor1._id,
+          teamId: teamNeuralNinjas._id,
+          opportunityId: teamNeuralNinjas.opportunityId,
+          projectTitle: "Multilingual Clinical Triage Assistant",
+          projectDescription:
+            "Voice-enabled symptom intake assistant routing rural clinic cases with structured summary handoffs.",
+          status: "Needs Attention",
+          progressPercent: 33,
+          milestones: [
+            {
+              id: "m-nn-1",
+              title: "Problem Abstract & Clinical Flow",
+              description: "Define triage severity tiers and supported regional languages.",
+              status: "completed",
+              completedAt: new Date(Date.now() - 2 * 24 * 3600 * 1000),
+            },
+            {
+              id: "m-nn-2",
+              title: "Speech-to-Text Pipeline Integration",
+              description: "Benchmark latency on low-bandwidth mobile devices.",
+              status: "in_progress",
+              dueDate: new Date(daysFromNow(4)),
+            },
+            {
+              id: "m-nn-3",
+              title: "Doctor Handoff Dashboard",
+              description: "Build triage summary cards and alert queue.",
+              status: "pending",
+              dueDate: new Date(daysFromNow(8)),
+            },
+          ],
+          updates: [
+            {
+              id: "upd-nn-1",
+              authorName: teamNeuralNinjas.members[0]?.name || "Aarav Sharma",
+              authorRole: "team",
+              message: "Submitted abstract deck; currently resolving mobile audio chunking latency.",
+              createdAt: new Date(Date.now() - 18 * 3600 * 1000),
+            },
+          ],
+          assignedBy: "HackKro Organizer System",
+        });
+      }
+
+      if (teamCampusPulse) {
+        createdAssignments.push({
+          mentorId: mentor2._id,
+          teamId: teamCampusPulse._id,
+          opportunityId: teamCampusPulse.opportunityId,
+          projectTitle: "Smart Hostel Energy & Occupancy Optimizer",
+          projectDescription:
+            "Campus IoT telemetry dashboard predicting peak HVAC loads across academic blocks.",
+          status: "On Track",
+          progressPercent: 50,
+          milestones: [
+            {
+              id: "m-cp-1",
+              title: "Sensor Telemetry Schema",
+              description: "Ingest simulated smart-meter feeds cleanly.",
+              status: "completed",
+              completedAt: new Date(Date.now() - 2 * 24 * 3600 * 1000),
+            },
+            {
+              id: "m-cp-2",
+              title: "Jury Slide Deck Polish",
+              description: "Quantify projected 18% kWh savings for campus pitch.",
+              status: "in_progress",
+              dueDate: new Date(daysFromNow(2)),
+            },
+          ],
+          updates: [],
+          assignedBy: "HackKro Organizer System",
+        });
+      }
+
+      if (createdAssignments.length > 0) {
+        await MentorAssignment.insertMany(createdAssignments);
+      }
+
+      // Seed Mentoring Sessions for Mentor 1
+      if (teamCodeCrafters && teamNeuralNinjas) {
+        const seededSessions = await MentoringSession.create([
+          {
+            mentorId: mentor1._id,
+            sessionType: "one_to_one",
+            teamIds: [teamCodeCrafters._id],
+            title: "Webhook Idempotency & Architecture Review",
+            description: "Deep dive on dead-letter queue handling and database index tuning.",
+            scheduledAt: new Date(Date.now() + 24 * 3600 * 1000),
+            durationMinutes: 45,
+            meetingLink: "https://meet.google.com/hk-fintech-arch",
+            status: "upcoming",
+            reminderSent: true,
+          },
+          {
+            mentorId: mentor1._id,
+            sessionType: "group",
+            teamIds: [teamCodeCrafters._id, teamNeuralNinjas._id],
+            title: "Demo Storytelling & Jury Pitch Clinic",
+            description: "Joint workshop covering 3-minute live prototype demos and Q&A prep.",
+            scheduledAt: new Date(Date.now() + 3 * 24 * 3600 * 1000),
+            durationMinutes: 60,
+            meetingLink: "https://meet.google.com/hk-pitch-clinic",
+            status: "upcoming",
+            reminderSent: true,
+          },
+          {
+            mentorId: mentor1._id,
+            sessionType: "one_to_one",
+            teamIds: [teamCodeCrafters._id],
+            title: "Sprint Kickoff & Schema Sign-off",
+            description: "Initial system boundary review and milestone breakdown.",
+            scheduledAt: new Date(Date.now() - 3 * 24 * 3600 * 1000),
+            durationMinutes: 45,
+            meetingLink: "https://meet.google.com/hk-kickoff-01",
+            status: "completed",
+            reminderSent: true,
+          },
+          {
+            mentorId: mentor1._id,
+            sessionType: "one_to_one",
+            teamIds: [teamNeuralNinjas._id],
+            title: "Triage Flow Scoping Session",
+            description: "Reviewed clinical prompt guardrails and dataset privacy checks.",
+            scheduledAt: new Date(Date.now() - 2 * 24 * 3600 * 1000),
+            durationMinutes: 60,
+            meetingLink: "https://meet.google.com/hk-triage-scope",
+            status: "completed",
+            reminderSent: true,
+          },
+        ]);
+
+        // Seed Doubt Resolution & Chat Messages
+        await MentorMessage.create([
+          {
+            mentorId: mentor1._id,
+            teamId: teamCodeCrafters._id,
+            senderRole: "participant",
+            senderName: teamCodeCrafters.members[0]?.name || "Aarav Sharma",
+            messageType: "doubt",
+            content:
+              "Hi Dr. Anand! Should we store raw Stripe/Razorpay webhook payloads in a separate collection or inside the reconciliation log?",
+            readByMentor: true,
+            createdAt: new Date(Date.now() - 10 * 3600 * 1000),
+          },
+          {
+            mentorId: mentor1._id,
+            teamId: teamCodeCrafters._id,
+            senderId: mentor1._id,
+            senderRole: "mentor",
+            senderName: mentor1.fullName,
+            messageType: "resource",
+            content:
+              "Keep raw webhook events immutable in an append-only collection with a TTL/archive strategy, and reference eventId from your reconciliation log.",
+            resourceTitle: "Idempotent Webhook Design Pattern Guide",
+            resourceUrl: "https://stripe.com/docs/webhooks/best-practices",
+            readByMentor: true,
+            createdAt: new Date(Date.now() - 9 * 3600 * 1000),
+          },
+          {
+            mentorId: mentor1._id,
+            teamId: teamCodeCrafters._id,
+            senderRole: "participant",
+            senderName: teamCodeCrafters.members[0]?.name || "Aarav Sharma",
+            messageType: "doubt",
+            content:
+              "Got it! One follow-up: for the mid-sprint load test, should we benchmark 500 concurrent requests against local Mongo or Atlas?",
+            readByMentor: false,
+            createdAt: new Date(Date.now() - 2 * 3600 * 1000),
+          },
+          {
+            mentorId: mentor1._id,
+            teamId: teamNeuralNinjas._id,
+            senderRole: "participant",
+            senderName: teamNeuralNinjas.members[0]?.name || "Aarav Sharma",
+            messageType: "doubt",
+            content:
+              "Dr. Anand, our browser audio buffer spikes on 3G throttling. Do you recommend streaming WebM chunks every 2s instead of waiting for stop?",
+            readByMentor: false,
+            createdAt: new Date(Date.now() - 3 * 3600 * 1000),
+          },
+        ]);
+
+        // Seed initial Feedback for completed session 1 (leaving session 2 pending feedback!)
+        await MentorFeedback.create([
+          {
+            mentorId: mentor1._id,
+            teamId: teamCodeCrafters._id,
+            sessionId: seededSessions[2]._id,
+            category: "session",
+            rating: 5,
+            comments:
+              "Excellent schema clarity and fast turnaround on idempotency key edge cases during the kickoff.",
+            improvements:
+              "Add automated duplicate webhook replay tests and latency percentile metrics before the next checkpoint.",
+          },
+        ]);
+      }
+
+      console.log("✅ Seeded Week 4 Mentor workspace (teams, sessions, doubts & feedback).");
     }
   } catch (error) {
     console.error("⚠️ Error seeding database:", error);

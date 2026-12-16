@@ -64,7 +64,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 // --- AUTHENTICATION ---
 
 export async function signup(data: {
-  role?: 'participant' | 'judge' | 'placement_officer';
+  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor';
   fullName: string;
   email: string;
   password: string;
@@ -94,7 +94,7 @@ export async function signup(data: {
 export async function login(credentials: {
   email: string;
   password: string;
-  role?: 'participant' | 'judge' | 'placement_officer';
+  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor';
 }): Promise<{ participant: ParticipantProfile; token?: string }> {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',

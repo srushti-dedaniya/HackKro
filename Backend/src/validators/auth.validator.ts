@@ -2,7 +2,9 @@ import { z } from "zod";
 
 export const signupSchema = z
   .object({
-    role: z.enum(["participant", "judge", "placement_officer"]).default("participant"),
+    role: z
+      .enum(["participant", "judge", "placement_officer", "mentor"])
+      .default("participant"),
     fullName: z.string().min(2, "Full name must be at least 2 characters").trim(),
     email: z.string().email("Please provide a valid email address").toLowerCase().trim(),
     password: z.string().min(6, "Password must be at least 6 characters"),
@@ -44,13 +46,21 @@ export const signupSchema = z
           path: ["graduationYear"],
         });
       }
-    } else if (data.role === "judge" || data.role === "placement_officer") {
+    } else if (
+      data.role === "judge" ||
+      data.role === "placement_officer" ||
+      data.role === "mentor"
+    ) {
       if (!data.designation || data.designation.length < 2) {
+        const rolePlural =
+          data.role === "judge"
+            ? "judges"
+            : data.role === "mentor"
+            ? "mentors"
+            : "placement officers";
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `Designation / Role title is required for ${
-            data.role === "judge" ? "judges" : "placement officers"
-          }`,
+          message: `Designation / Role title is required for ${rolePlural}`,
           path: ["designation"],
         });
       }
@@ -67,7 +77,7 @@ export const signupSchema = z
 export const loginSchema = z.object({
   email: z.string().email("Please provide a valid email address").toLowerCase().trim(),
   password: z.string().min(1, "Password is required"),
-  role: z.enum(["participant", "judge", "placement_officer"]).optional(),
+  role: z.enum(["participant", "judge", "placement_officer", "mentor"]).optional(),
 });
 
 export const updateProfileSchema = z.object({

@@ -12,13 +12,14 @@ import {
   GraduationCap,
   ShieldCheck,
   Briefcase,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { login } from "@/lib/participant/api";
 import { toast } from "sonner";
 
-type PortalRole = "participant" | "judge" | "placement_officer";
+type PortalRole = "participant" | "judge" | "placement_officer" | "mentor";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -45,6 +46,8 @@ export default function LoginPage() {
         router.push("/judge/dashboard");
       } else if (data.participant.role === "placement_officer") {
         router.push("/placement/dashboard");
+      } else if (data.participant.role === "mentor") {
+        router.push("/mentor/dashboard");
       } else {
         router.push("/participant/dashboard");
       }
@@ -61,6 +64,8 @@ export default function LoginPage() {
       ? "Judge Portal"
       : role === "placement_officer"
       ? "Placement Portal"
+      : role === "mentor"
+      ? "Mentor Portal"
       : "Participant Portal";
 
   const backHref =
@@ -68,6 +73,8 @@ export default function LoginPage() {
       ? "/judge/dashboard"
       : role === "placement_officer"
       ? "/placement/dashboard"
+      : role === "mentor"
+      ? "/mentor/dashboard"
       : "/participant/dashboard";
 
   return (
@@ -97,6 +104,8 @@ export default function LoginPage() {
                 ? "bg-indigo-100 text-indigo-700"
                 : role === "placement_officer"
                 ? "bg-emerald-100 text-emerald-700"
+                : role === "mentor"
+                ? "bg-amber-100 text-amber-800"
                 : "bg-blue-100 text-blue-700"
             }`}
           >
@@ -110,16 +119,18 @@ export default function LoginPage() {
               ? "Sign in to review assigned submissions and submit evaluations."
               : role === "placement_officer"
               ? "Sign in to manage campus drives, candidates, and placement reports."
+              : role === "mentor"
+              ? "Sign in to guide assigned teams, schedule sessions, and resolve doubts."
               : "Sign in to track your competitions, teams, and submissions."}
           </p>
         </div>
 
-        {/* Role Selector (Participant vs Judge vs Placement Officer) */}
+        {/* Role Selector (Participant vs Judge vs Placement Officer vs Mentor) */}
         <div className="mb-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
             Sign in as
           </p>
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
             <button
               type="button"
               onClick={() => {
@@ -165,6 +176,21 @@ export default function LoginPage() {
               <Briefcase className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Placement</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("mentor");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+                role === "mentor"
+                  ? "bg-white text-amber-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Compass className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Mentor</span>
+            </button>
           </div>
         </div>
 
@@ -193,6 +219,8 @@ export default function LoginPage() {
                     ? "judge.mehta@hackkro.com"
                     : role === "placement_officer"
                     ? "placement.officer@hackkro.com"
+                    : role === "mentor"
+                    ? "mentor.anand@hackkro.com"
                     : "you@example.com"
                 }
                 value={email}
@@ -236,6 +264,8 @@ export default function LoginPage() {
               "Sign in as Judge"
             ) : role === "placement_officer" ? (
               "Sign in as Placement Officer"
+            ) : role === "mentor" ? (
+              "Sign in as Mentor"
             ) : (
               "Sign in as Participant"
             )}

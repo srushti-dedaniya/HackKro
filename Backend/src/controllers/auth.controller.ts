@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { Participant } from "../models/participant.model";
 import { JudgeAssignment } from "../models/judge-assignment.model";
+import { Team } from "../models/team.model";
+import { MentorAssignment } from "../models/mentor-assignment.model";
 import { ENV } from "../config/env";
 import { signupSchema, loginSchema } from "../validators/auth.validator";
 import { sendSuccess, sendError } from "../utils/response";
@@ -11,7 +13,7 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 function generateToken(
   participantId: string,
   email: string,
-  role: "participant" | "judge" | "placement_officer"
+  role: "participant" | "judge" | "placement_officer" | "mentor"
 ) {
   return jwt.sign(
     { id: participantId, email, role },
@@ -46,12 +48,14 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
     }
 
     const passwordHash = await bcrypt.hash(validated.password, 10);
-    const assignedRole = validated.role; // only "participant" | "judge" | "placement_officer"
+    const assignedRole = validated.role; // only "participant" | "judge" | "placement_officer" | "mentor"
     const roleBadge =
       assignedRole === "judge"
         ? ["Verified Judge"]
         : assignedRole === "placement_officer"
         ? ["Placement Officer"]
+        : assignedRole === "mentor"
+        ? ["Verified Mentor"]
         : ["Student Hacker"];
 
     const participant = await Participant.create({
@@ -65,6 +69,16 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
       designation: validated.designation || "",
       organization: validated.organization || "",
       role: assignedRole,
+      ...(assignedRole === "mentor"
+        ? {
+            expertiseAreas: ["System Architecture", "Full-Stack Web"],
+            experienceYears: 3,
+            availabilityStatus: "Available" as const,
+            availabilitySlots: [
+              { day: "Tue & Thu", timeRange: "6:00 PM - 8:00 PM IST" },
+            ],
+          }
+        : {}),
       points: assignedRole === "participant" ? 120 : 0,
       badges: roleBadge,
     });
@@ -92,6 +106,48 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
       ]);
     }
 
+    if (assignedRole === "mentor") {
+      const sampleTeam = await Team.findOne({ opportunityId: "op6" });
+      if (sampleTeam) {
+        await MentorAssignment.create({
+          mentorId: participant._id,
+          teamId: sampleTeam._id,
+          opportunityId: sampleTeam.opportunityId,
+          projectTitle: "FinTech Ledger & API Gateway",
+          projectDescription:
+            "Real-time webhook reconciliation & developer portal for Hackathon sprint.",
+          status: "On Track",
+          progressPercent: 50,
+          milestones: [
+            {
+              id: "m1",
+              title: "Architecture & Problem Definition",
+              description: "Define core API contracts and database schemas.",
+              status: "completed",
+              completedAt: new Date(),
+            },
+            {
+              id: "m2",
+              title: "Core Prototype & API Integration",
+              description: "Complete working endpoints and frontend dashboard.",
+              status: "in_progress",
+              dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+            },
+          ],
+          updates: [
+            {
+              id: "u1",
+              authorName: sampleTeam.members[0]?.name || "Team Lead",
+              authorRole: "team",
+              message: "Completed initial schema design and started dashboard integration.",
+              createdAt: new Date(),
+            },
+          ],
+          assignedBy: "HackKro Development Auto-Assignment",
+        });
+      }
+    }
+
     const profileData = participant.toObject();
     delete (profileData as any).passwordHash;
 
@@ -100,6 +156,8 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
         ? "Judge"
         : assignedRole === "placement_officer"
         ? "Placement Officer"
+        : assignedRole === "mentor"
+        ? "Mentor"
         : "Participant";
 
     // Requirement: After successful registration, redirect to Login page without auto-login
@@ -135,6 +193,8 @@ export async function login(req: Request, res: Response, next: NextFunction) {
           ? "Judge"
           : role === "placement_officer"
           ? "Placement Officer"
+          : role === "mentor"
+          ? "Mentor"
           : "Participant";
       return sendError(
         res,

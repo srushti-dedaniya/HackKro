@@ -35,6 +35,11 @@ export default function JudgeLayout({
           return;
         }
 
+        if (user.role === "mentor") {
+          router.replace("/mentor/dashboard");
+          return;
+        }
+
         if (user.role !== "judge") {
           router.replace("/participant/dashboard");
           return;

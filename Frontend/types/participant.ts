@@ -44,9 +44,14 @@ export interface Certificate {
   credentialUrl?: string;
 }
 
+export interface AvailabilitySlot {
+  day: string;
+  timeRange: string;
+}
+
 export interface ParticipantProfile {
   id: string;
-  role?: 'participant' | 'judge' | 'placement_officer';
+  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor';
   fullName: string;
   email: string;
   phone?: string;
@@ -55,6 +60,10 @@ export interface ParticipantProfile {
   year?: string;
   designation?: string;
   organization?: string;
+  expertiseAreas?: string[];
+  experienceYears?: number;
+  availabilityStatus?: 'Available' | 'Busy' | 'Offline';
+  availabilitySlots?: AvailabilitySlot[];
   bio?: string;
   skills: string[];
   points: number;

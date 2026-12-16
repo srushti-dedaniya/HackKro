@@ -9,10 +9,15 @@ export interface ICertificate {
   credentialUrl?: string;
 }
 
+export interface IAvailabilitySlot {
+  day: string;
+  timeRange: string;
+}
+
 export interface IParticipant extends Document {
   email: string;
   passwordHash: string;
-  role: "participant" | "judge" | "placement_officer";
+  role: "participant" | "judge" | "placement_officer" | "mentor";
   fullName: string;
   phone?: string;
   college?: string;
@@ -26,6 +31,10 @@ export interface IParticipant extends Document {
   placedPackage?: string;
   designation?: string;
   organization?: string;
+  expertiseAreas?: string[];
+  experienceYears?: number;
+  availabilityStatus?: "Available" | "Busy" | "Offline";
+  availabilitySlots?: IAvailabilitySlot[];
   bio?: string;
   skills: string[];
   points: number;
@@ -69,7 +78,7 @@ const ParticipantSchema = new Schema<IParticipant>(
     },
     role: {
       type: String,
-      enum: ["participant", "judge", "placement_officer"],
+      enum: ["participant", "judge", "placement_officer", "mentor"],
       default: "participant",
     },
     fullName: {
@@ -137,6 +146,30 @@ const ParticipantSchema = new Schema<IParticipant>(
       type: String,
       trim: true,
       default: "",
+    },
+    expertiseAreas: {
+      type: [String],
+      default: [],
+    },
+    experienceYears: {
+      type: Number,
+      min: 0,
+      max: 60,
+      default: 0,
+    },
+    availabilityStatus: {
+      type: String,
+      enum: ["Available", "Busy", "Offline"],
+      default: "Available",
+    },
+    availabilitySlots: {
+      type: [
+        {
+          day: { type: String, required: true, trim: true },
+          timeRange: { type: String, required: true, trim: true },
+        },
+      ],
+      default: [],
     },
     bio: {
       type: String,

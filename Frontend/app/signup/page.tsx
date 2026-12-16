@@ -15,13 +15,14 @@ import {
   AlertCircle,
   ShieldCheck,
   Briefcase,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signup } from "@/lib/participant/api";
 import { toast } from "sonner";
 
-type PortalRole = "participant" | "judge" | "placement_officer";
+type PortalRole = "participant" | "judge" | "placement_officer" | "mentor";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -81,6 +82,8 @@ export default function SignupPage() {
         setError(
           role === "judge"
             ? "Please enter your designation / role title (e.g. Senior Engineer)."
+            : role === "mentor"
+            ? "Please enter your designation / role title (e.g. Principal Architect)."
             : "Please enter your designation (e.g. Training & Placement Officer)."
         );
         return;
@@ -88,6 +91,8 @@ export default function SignupPage() {
       if (!formData.organization.trim()) {
         setError(
           role === "judge"
+            ? "Please enter your organization / company name."
+            : role === "mentor"
             ? "Please enter your organization / company name."
             : "Please enter your college / placement cell name."
         );
@@ -164,6 +169,8 @@ export default function SignupPage() {
                 ? "bg-indigo-100 text-indigo-700"
                 : role === "placement_officer"
                 ? "bg-emerald-100 text-emerald-700"
+                : role === "mentor"
+                ? "bg-amber-100 text-amber-800"
                 : "bg-blue-100 text-blue-700"
             }`}
           >
@@ -171,6 +178,8 @@ export default function SignupPage() {
               ? "Judge Portal"
               : role === "placement_officer"
               ? "Placement Portal"
+              : role === "mentor"
+              ? "Mentor Portal"
               : "Participant Portal"}
           </span>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 mt-1">
@@ -181,16 +190,18 @@ export default function SignupPage() {
               ? "Register as an evaluator to review assigned hackathon submissions."
               : role === "placement_officer"
               ? "Register as a placement officer to manage campus placement drives."
+              : role === "mentor"
+              ? "Register as a mentor to guide assigned teams, schedule sessions, and give feedback."
               : "Join national hackathons, ideathons, and hiring challenges."}
           </p>
         </div>
 
-        {/* Role Selector (Participant vs Judge vs Placement) */}
+        {/* Role Selector (Participant vs Judge vs Placement vs Mentor) */}
         <div className="mb-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
             Register as
           </p>
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
             <button
               type="button"
               onClick={() => {
@@ -235,6 +246,21 @@ export default function SignupPage() {
             >
               <Briefcase className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Placement</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("mentor");
+                setError("");
+              }}
+              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+                role === "mentor"
+                  ? "bg-white text-amber-700 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Compass className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Mentor</span>
             </button>
           </div>
         </div>
@@ -369,7 +395,11 @@ export default function SignupPage() {
                     name="designation"
                     type="text"
                     placeholder={
-                      role === "judge" ? "Principal Architect" : "Training & Placement Officer"
+                      role === "judge"
+                        ? "Principal Architect"
+                        : role === "mentor"
+                        ? "Principal Solutions Architect"
+                        : "Training & Placement Officer"
                     }
                     value={formData.designation}
                     onChange={handleChange}
@@ -381,7 +411,9 @@ export default function SignupPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700" htmlFor="organization">
-                  {role === "judge" ? "Organization / Company" : "College / Placement Cell"}{" "}
+                  {role === "judge" || role === "mentor"
+                    ? "Organization / Company"
+                    : "College / Placement Cell"}{" "}
                   <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
@@ -459,6 +491,8 @@ export default function SignupPage() {
               "Create Judge account"
             ) : role === "placement_officer" ? (
               "Create Placement Officer account"
+            ) : role === "mentor" ? (
+              "Create Mentor account"
             ) : (
               "Create Participant account"
             )}
