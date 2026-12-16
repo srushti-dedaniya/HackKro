@@ -1,6 +1,6 @@
-# HackKro – Participant Dashboard (Frontend)
+# HackKro Platform — Frontend
 
-Production-ready, responsive Next.js 14 frontend for the **HackKro Participant Module**. Designed to seamlessly match the official HackKro student dashboard layout and design system.
+Production-ready, responsive Next.js 14 frontend for the **HackKro Platform**, featuring four role-based portals: **Participant**, **Judge / Evaluator**, **Placement Officer**, and **Mentor**.
 
 ---
 
@@ -19,138 +19,120 @@ Production-ready, responsive Next.js 14 frontend for the **HackKro Participant M
 
 - **Brand Theme:** Clean light theme (`#f8fafc` background, `#ffffff` cards, subtle borders `#e2e8f0`).
 - **Brand Colors:**
-  - Primary Blue: `#2563eb` (HSL `221.2 83.2% 53.3%`)
+  - Primary Blue: `#2563eb`
   - Indigo Accent: `#4f46e5`
   - Emerald Success: `#059669`
   - Amber Warning/Points: `#f59e0b`
-- **Navigation:** Single unified horizontal navigation bar across all pages. No duplicate navigation, no sidebars. Responsive mobile drawer navigation.
+- **Navigation:** Role-specific horizontal navigation bars with responsive mobile sidebar/drawer navigation.
 
 ---
 
-## 3. Project & Folder Structure
+## 3. Portal Routes
+
+### Authentication
+| Route | Description |
+|---|---|
+| `/login` | Role-aware sign in with Participant / Judge / Placement / Mentor selector; redirects to matching dashboard |
+| `/signup` | Role-aware registration with role-specific fields; redirects to `/login` |
+
+### Participant Portal (`/participant/*`)
+| Route | Key Features |
+|---|---|
+| `/participant/dashboard` | Profile card, 4 statistics cards, tabs (Competitions, Certificates, Profile Details), search, status filters, refresh |
+| `/participant/explore` | Opportunities catalog with search and category/status/mode filters, registration modal |
+| `/participant/opportunities/[id]` | Opportunity overview, eligibility, round timelines, prizes, instructions, registration action card |
+| `/participant/my-opportunities` | Registered competitions, Pass IDs, round milestone tracker, deliverable submission trigger |
+| `/participant/teams` | Active teams, members, leader badges, invite code copy, create/join team, invitations |
+| `/participant/submissions` | Deliverable records, repo links, jury/mentor feedback, new submission modal |
+| `/participant/profile` | Editable personal/college info, skills tag manager, resume URL, profile strength meter |
+| `/participant/notifications` | Read/unread tracking, category filters, mark individual or all as read |
+
+### Judge Portal (`/judge/*`)
+| Route | Key Features |
+|---|---|
+| `/judge/dashboard` | Assigned events, upcoming deadlines, pending evaluation queue, recent activity |
+| `/judge/events` | Assigned events & rounds with search and status filters |
+| `/judge/submissions` | Scoped submission queue with event, round, review & evaluation filters |
+| `/judge/submissions/[id]` | Blind submission preview, dynamic rubric scoring, draft saving, locked final submission |
+| `/judge/evaluations` | Active drafts and pending evaluations checklist |
+| `/judge/history` | Evaluation history with score breakdown & audit timeline |
+
+### Placement Officer Portal (`/placement/*`)
+| Route | Key Features |
+|---|---|
+| `/placement/dashboard` | Placement KPIs, recent drives, application summary |
+| `/placement/drives` | Placement drive listing, create/edit/close/delete drive dialogs |
+| `/placement/applications` | Application tracking with stage updates and candidate details |
+| `/placement/students` | Candidate discovery with branch, academic year, CGPA, skills & placement status filters |
+| `/placement/reports` | Placement summary reports, company breakdown, CSV export |
+
+### Mentor Portal (`/mentor/*`)
+| Route | Key Features |
+|---|---|
+| `/mentor/dashboard` | Assigned teams, upcoming sessions, pending doubts, action items |
+| `/mentor/teams` | Assigned teams list with search, event & status filters |
+| `/mentor/teams/[id]` | Team detail, roster, milestones, progress updates, submissions |
+| `/mentor/sessions` | Mentoring sessions with list & calendar views, schedule/edit/cancel |
+| `/mentor/doubts` | Doubt threads, team chat, resource sharing |
+| `/mentor/feedback` | Feedback/remarks list and creation form |
+| `/mentor/analytics` | Mentoring hours, ratings, team progress & session analytics |
+| `/mentor/profile` | Mentor profile, expertise, experience, availability status & slots |
+
+---
+
+## 4. Folder Structure
 
 ```text
-HackKro_participant/
-│
+Frontend/
 ├── app/
-│   ├── layout.tsx                     # Root HTML & body layout with Inter font and Sonner Toaster
-│   ├── page.tsx                       # Root route -> redirects to /participant/dashboard
-│   ├── globals.css                    # Tailwind tokens, variables, and card-hover utilities
-│   └── participant/
-│       ├── layout.tsx                 # Participant shell with single Navbar and Footer
-│       ├── dashboard/
-│       │   └── page.tsx               # Student Dashboard (Profile card, Stats, Tabs, Filters)
-│       ├── explore/
-│       │   └── page.tsx               # Opportunities catalog with live search & filters
-│       ├── opportunities/
-│       │   └── [id]/
-│       │       └── page.tsx           # Full opportunity specifications, rounds, and registration
-│       ├── my-opportunities/
-│       │   └── page.tsx               # Registered hackathons, pass IDs, and round milestone tracker
-│       ├── teams/
-│       │   └── page.tsx               # Squad management, create team, join by code, invitations
-│       ├── submissions/
-│       │   └── page.tsx               # Deliverables, GitHub repo links, feedback reviews
-│       ├── profile/
-│       │   └── page.tsx               # Profile & Resume editor with skills manager and live strength meter
-│       └── notifications/
-│           └── page.tsx               # Announcements, milestone updates, mark-as-read
-│
+│   ├── layout.tsx, page.tsx, globals.css
+│   ├── login/page.tsx, signup/page.tsx
+│   ├── participant/        # Participant portal pages & protected layout
+│   ├── judge/              # Judge portal pages & protected layout
+│   ├── placement/          # Placement Officer portal pages & protected layout
+│   └── mentor/             # Mentor portal pages & protected layout
 ├── components/
-│   ├── participant/
-│   │   ├── layout/
-│   │   │   ├── Navbar.tsx             # Single horizontal navigation bar with mobile drawer
-│   │   │   └── Footer.tsx             # Clean student footer
-│   │   ├── dashboard/
-│   │   │   ├── ProfileCard.tsx        # Participant avatar, points, contact info, strength meter
-│   │   │   ├── StatsCards.tsx         # 4 KPI cards (Registrations, Ongoing, Certificates, Points)
-│   │   │   ├── DashboardTabs.tsx      # Tab controller + refresh button
-│   │   │   ├── CompetitionsTab.tsx    # Search, status segmented filters, list & empty state
-│   │   │   ├── CertificatesTab.tsx    # Digital credentials and verify links
-│   │   │   └── ProfileDetailsTab.tsx  # Detailed student info grid & resume
-│   │   ├── opportunities/
-│   │   │   ├── OpportunityCard.tsx    # Opportunity listing card with tags and prize pool
-│   │   │   └── RegistrationModal.tsx  # Solo, Create Team, or Join Team registration modal
-│   │   ├── teams/
-│   │   │   ├── CreateTeamModal.tsx    # Team creation dialog
-│   │   │   └── JoinTeamModal.tsx      # Team joining by 8-character code
-│   │   └── submissions/
-│   │       └── SubmitProjectModal.tsx # Project deliverable submission modal
-│   └── ui/                            # Shadcn UI primitives (Button, Badge, Card, Dialog, Tabs, etc.)
-│
-├── data/
-│   └── mock/
-│       └── mock-data.ts               # Isolated mock datasets (profile, opportunities, teams, etc.)
-│
+│   ├── participant/        # Participant navbar/footer, dashboard, modals
+│   ├── judge/layout/       # JudgeNavbar, JudgeFooter
+│   ├── placement/layout/   # PlacementNavbar, PlacementFooter
+│   ├── mentor/layout/      # MentorNavbar, MentorFooter
+│   ├── common/MobileSidebar.tsx
+│   └── ui/                 # Shadcn/Radix primitives
 ├── lib/
-│   └── participant/
-│       ├── api.ts                     # API service layer with localStorage persistence and reactive updates
-│       ├── validations.ts             # Zod validation schemas
-│       └── utils.ts                   # Date formatting, deadline calculators, cn utility
-│
+│   ├── participant/api.ts  # Auth + participant API client
+│   ├── judge/api.ts
+│   ├── placement/api.ts
+│   └── mentor/api.ts
 ├── types/
-│   └── participant.ts                 # Full TypeScript interfaces for all domain entities
-│
-├── package.json
-├── tailwind.config.ts
-├── tsconfig.json
-└── README.md
+│   ├── participant.ts, judge.ts, placement.ts, mentor.ts
+└── package.json
 ```
 
 ---
 
-## 4. Participant Routes
+## 5. Auth & Role Guards
 
-| Route | Page | Key Features |
-|---|---|---|
-| `/` | Root | Automatically redirects to `/participant/dashboard` |
-| `/participant/dashboard` | Dashboard | Profile card, 4 statistics cards, tabs (Competitions, Certificates, Profile Details), search, status filters, and refresh |
-| `/participant/explore` | Explore Opportunities | Catalog listing, debounced search, category/status/mode filters, opportunity cards, registration modal |
-| `/participant/opportunities/[id]` | Opportunity Details | Detailed overview, eligibility, round timelines, prizes, instructions, sticky registration action card |
-| `/participant/my-opportunities` | My Opportunities | Registered competitions, Pass IDs, round milestone tracker, deliverable submission trigger |
-| `/participant/teams` | My Teams | Active teams, members list, team leader badges, invite code copy, create team, join with code, invitations |
-| `/participant/submissions` | My Submissions | Project deliverable records, repo links, jury review feedback, new submission modal |
-| `/participant/profile` | My Profile | Editable personal info, college/course details, interactive skills tag manager, resume URL, live strength meter |
-| `/participant/notifications` | Notifications | Read/unread tracking, category filters, mark individual or all notifications as read |
+- All portal layouts (`participant`, `judge`, `placement`, `mentor`) call `GET /api/v1/auth/me`.
+- Unauthenticated users are redirected to `/login`.
+- Authenticated users accessing another role's portal are redirected to their own dashboard.
+- Logout clears the HttpOnly cookie via `POST /api/v1/auth/logout`.
 
 ---
 
-## 5. Mock Data & Reactive State Layer
-
-All sample data is strictly decoupled in `data/mock/mock-data.ts` and interfaced through `lib/participant/api.ts`.
-- Changes (registrations, team creations, submissions, profile updates, notification reads) persist in the browser's `localStorage` with key prefix `hk_participant_`.
-- A reactive custom event (`hk_storage_update`) notifies components in real-time across routes so that stats, counters, and badges remain perfectly synchronized.
-
----
-
-## 6. Future Backend Integration
-
-When integrating with the official HackKro production backend:
-1. Set `NEXT_PUBLIC_API_URL` in `.env.local` to the backend endpoint.
-2. In `lib/participant/api.ts`, flip `USE_MOCK_DATA = false`.
-3. Wire the functions in `lib/participant/api.ts` to your production endpoints:
-   - `GET /api/participant/me` & `PATCH /api/participant/me`
-   - `GET /api/opportunities` & `GET /api/opportunities/:id`
-   - `GET /api/participant/registrations` & `POST /api/participant/registrations`
-   - `GET /api/participant/teams` & `POST /api/participant/teams` & `POST /api/participant/teams/join`
-   - `GET /api/participant/submissions` & `POST /api/participant/submissions`
-   - `GET /api/participant/notifications` & `PATCH /api/participant/notifications`
-
----
-
-## 7. Running the Project
+## 6. Running the Project
 
 ```bash
-# 1. Install dependencies (if not already installed)
+# Install dependencies
 npm install
 
-# 2. Run the development server
+# Run development server (http://localhost:3000)
 npm run dev
 
-# 3. Build for production
+# Build for production
 npm run build
 
-# 4. Start production server
+# Start production server
 npm run start
 ```
 
+Ensure the backend is running on `http://localhost:5000` and `NEXT_PUBLIC_API_URL` points to its API base if customized.

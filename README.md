@@ -1,6 +1,13 @@
-# HackKro Participant Dashboard — Full-Stack Application
+# HackKro — Full-Stack Platform (Participant, Judge, Placement & Mentor Portals)
 
-Production-ready full-stack application for the **HackKro Participant Dashboard**, built for the official HackKro ecosystem. This repository contains the complete Next.js 14 frontend and a decoupled, modular Express.js + TypeScript + MongoDB backend.
+Production-ready full-stack application for the **HackKro ecosystem**, built with a Next.js 14 App Router frontend and a decoupled, modular Express.js + TypeScript + MongoDB backend. The platform now ships with **four role-based portals** protected by JWT `HttpOnly` cookie authentication:
+
+| Portal | Role | Dashboard Route |
+|---|---|---|
+| Participant | `participant` | `/participant/dashboard` |
+| Judge / Evaluator | `judge` | `/judge/dashboard` |
+| Placement Officer | `placement_officer` | `/placement/dashboard` |
+| Mentor | `mentor` | `/mentor/dashboard` |
 
 ---
 
@@ -11,116 +18,247 @@ HackKro_participant/
 │
 ├── README.md                          # Root setup and architecture guide
 │
-├── Frontend/                          # Next.js 14 Participant Frontend
-│   ├── app/                           # Next.js App Router pages and layouts
+├── Frontend/                          # Next.js 14 App Router frontend
+│   ├── app/
 │   │   ├── layout.tsx                 # Root layout with Inter font and Sonner Toaster
-│   │   ├── page.tsx                   # Root redirect to /participant/dashboard
+│   │   ├── page.tsx                   # Root entry
 │   │   ├── globals.css                # Tailwind design tokens & brand colors
-│   │   ├── login/page.tsx             # Official HackKro Participant Sign In page
-│   │   ├── signup/page.tsx            # Official HackKro Participant Registration page
-│   │   └── participant/
-│   │       ├── layout.tsx             # Protected shell with session verification guard
-│   │       ├── dashboard/page.tsx     # Student Dashboard (Profile card, Stats, Tabs, Filters)
-│   │       ├── explore/page.tsx       # Opportunities catalog with search, category & mode filters
-│   │       ├── opportunities/[id]/    # Opportunity details, rounds, prizes, and registration modal
-│   │       ├── my-opportunities/      # Registered competitions, pass IDs, milestone tracker
-│   │       ├── teams/page.tsx         # Squad management, create team, join by code, invitations
-│   │       ├── submissions/page.tsx   # Deliverables, GitHub repo links, mentor feedback
-│   │       ├── profile/page.tsx       # Profile & Resume editor with skills & live strength meter
-│   │       └── notifications/page.tsx # Announcements, deadlines, mark-as-read
+│   │   ├── login/page.tsx             # Role-aware Sign In (Participant / Judge / Placement / Mentor)
+│   │   ├── signup/page.tsx            # Role-aware Registration page
+│   │   │
+│   │   ├── participant/               # Participant Portal
+│   │   │   ├── layout.tsx             # Protected participant shell with role guard
+│   │   │   ├── dashboard/page.tsx     # Profile card, stats, competitions, certificates, profile tabs
+│   │   │   ├── explore/page.tsx       # Opportunities catalog with search & filters
+│   │   │   ├── opportunities/[id]/    # Opportunity details, rounds, prizes, registration modal
+│   │   │   ├── my-opportunities/      # Registered competitions, pass IDs, milestone tracker
+│   │   │   ├── teams/page.tsx         # Squad management, create team, join by code, invitations
+│   │   │   ├── submissions/page.tsx   # Deliverable links, notes, mentor/jury feedback
+│   │   │   ├── profile/page.tsx       # Profile & resume editor with skills & strength meter
+│   │   │   ├── notifications/page.tsx # Announcements, deadlines, mark-as-read
+│   │   │   ├── login/                 # Legacy nested login route
+│   │   │   └── signup/                # Legacy nested signup route
+│   │   │
+│   │   ├── judge/                     # Judge / Evaluator Portal
+│   │   │   ├── layout.tsx             # Protected judge shell with role guard
+│   │   │   ├── dashboard/page.tsx     # Assigned events, pending queue, deadlines, activity
+│   │   │   ├── events/page.tsx        # Assigned events & rounds with status filters
+│   │   │   ├── submissions/page.tsx   # Scoped submission queue with search/filters
+│   │   │   ├── submissions/[id]/      # Blind preview + rubric scoring, draft & final submit
+│   │   │   ├── evaluations/page.tsx   # Active drafts and pending evaluations
+│   │   │   └── history/page.tsx       # Evaluation history and audit timeline
+│   │   │
+│   │   ├── placement/                 # Placement Officer Portal
+│   │   │   ├── layout.tsx             # Protected placement shell with role guard
+│   │   │   ├── dashboard/page.tsx     # Placement KPIs, recent drives, applications overview
+│   │   │   ├── drives/page.tsx        # Placement drive CRUD, close & delete drives
+│   │   │   ├── applications/page.tsx  # Application tracking & stage updates
+│   │   │   ├── students/page.tsx      # Candidate discovery & student placement profiles
+│   │   │   └── reports/page.tsx       # Placement reports, company breakdown, CSV export
+│   │   │
+│   │   └── mentor/                    # Mentor Portal
+│   │       ├── layout.tsx             # Protected mentor shell with role guard
+│   │       ├── dashboard/page.tsx     # Assigned teams, upcoming sessions, action items
+│   │       ├── teams/page.tsx         # Assigned teams with event & status filters
+│   │       ├── teams/[id]/page.tsx    # Team detail, milestones, progress updates, submissions
+│   │       ├── sessions/page.tsx      # Mentoring session scheduling (list & calendar views)
+│   │       ├── doubts/page.tsx        # Doubt inbox & team chat/resource threads
+│   │       ├── feedback/page.tsx      # Mentor feedback & remarks
+│   │       ├── analytics/page.tsx     # Mentoring hours, ratings, session & team analytics
+│   │       └── profile/page.tsx       # Mentor profile, expertise, availability slots
 │   │
-│   ├── components/                    # UI Components
-│   │   ├── participant/
-│   │   │   ├── layout/                # Navbar.tsx (with functional Logout), Footer.tsx
-│   │   │   ├── dashboard/             # ProfileCard, StatsCards, DashboardTabs, CompetitionsTab
-│   │   │   ├── opportunities/         # OpportunityCard, RegistrationModal
-│   │   │   ├── teams/                 # CreateTeamModal, JoinTeamModal
-│   │   │   └── submissions/           # SubmitProjectModal
-│   │   └── ui/                        # Radix UI and Shadcn primitives
+│   ├── components/
+│   │   ├── participant/               # Participant navbar/footer, dashboard cards, modals
+│   │   ├── judge/layout/              # JudgeNavbar.tsx, JudgeFooter.tsx
+│   │   ├── placement/layout/          # PlacementNavbar.tsx, PlacementFooter.tsx
+│   │   ├── mentor/layout/             # MentorNavbar.tsx, MentorFooter.tsx
+│   │   ├── common/MobileSidebar.tsx   # Responsive mobile sidebar drawer
+│   │   └── ui/                        # Shadcn/Radix primitives
 │   │
-│   ├── data/                          # Mock seed data and initial constants
-│   ├── lib/                           # Frontend utilities & API client
-│   │   └── participant/
-│   │       ├── api.ts                 # Full backend integration client with HttpOnly cookies
-│   │       ├── validations.ts         # Zod validation schemas
-│   │       └── utils.ts               # Date formatters, pass ID formatters, helpers
+│   ├── lib/
+│   │   ├── participant/api.ts         # Auth + participant API client
+│   │   ├── participant/utils.ts       # Date/format helpers
+│   │   ├── participant/validations.ts # Zod validation schemas
+│   │   ├── judge/api.ts               # Judge API client
+│   │   ├── placement/api.ts           # Placement API client (incl. CSV download)
+│   │   └── mentor/api.ts              # Mentor API client
 │   │
-│   ├── types/                         # TypeScript interfaces (Domain types)
-│   ├── public/                        # Static assets and official brand icons
-│   ├── .env.local                     # Environment variables for frontend
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── tailwind.config.ts
+│   ├── types/
+│   │   ├── participant.ts             # Participant domain types
+│   │   ├── judge.ts                   # Judge/Evaluation domain types
+│   │   ├── placement.ts               # Placement drives/applications/students types
+│   │   └── mentor.ts                  # Mentor teams/sessions/messages/feedback types
+│   │
+│   ├── public/                        # Static assets and brand icons
+│   ├── .env.local                     # Frontend environment variables
+│   └── package.json
 │
-└── Backend/                           # Node.js + Express + TypeScript + MongoDB Backend
+└── Backend/                           # Node.js + Express + TypeScript + MongoDB API
     ├── src/
     │   ├── config/
     │   │   ├── env.ts                 # Validated environment configuration with Zod
-    │   │   └── db.ts                  # MongoDB connection with DNS resolution fix & graceful shutdown
-    │   ├── controllers/               # Express request handlers
-    │   │   ├── auth.controller.ts     # Signup, login, logout, me (JWT HttpOnly cookies)
-    │   │   ├── profile.controller.ts  # Get and update participant profile & credentials
-    │   │   ├── opportunity.controller.ts # Catalog with search, status, and category filtering
-    │   │   ├── registration.controller.ts # Registration with HK pass ID format & duplicate prevention
-    │   │   ├── team.controller.ts     # Squad creation, join codes, invitations, roster management
-    │   │   ├── submission.controller.ts # Deliverable URLs, notes, and mentor reviews
-    │   │   └── notification.controller.ts # Participant notifications & mark-read
+    │   │   └── db.ts                  # MongoDB connection & graceful shutdown
+    │   ├── controllers/
+    │   │   ├── auth.controller.ts     # Role-aware signup, login, logout, me
+    │   │   ├── profile.controller.ts  # Participant profile & resume
+    │   │   ├── opportunity.controller.ts
+    │   │   ├── registration.controller.ts
+    │   │   ├── team.controller.ts
+    │   │   ├── submission.controller.ts
+    │   │   ├── notification.controller.ts
+    │   │   ├── judge.controller.ts    # Judge dashboard, events, submissions, evaluations
+    │   │   ├── placement.controller.ts# Dashboard, drives, applications, candidate discovery, reports/CSV
+    │   │   └── mentor.controller.ts   # Dashboard, profile, teams, sessions, doubts, feedback, analytics
     │   ├── middleware/
-    │   │   ├── auth.middleware.ts     # JWT extraction from HttpOnly cookies & role verification
-    │   │   └── error.middleware.ts    # Global centralized error handler
-    │   ├── models/                    # Mongoose schemas & interfaces
-    │   │   ├── participant.model.ts   # Participant credentials, college, skills, links
-    │   │   ├── opportunity.model.ts   # Hackathons, ideathons, workshops, rounds, prizes
-    │   │   ├── registration.model.ts  # HK-XXX-XXXXXX pass IDs, participation type, status
-    │   │   ├── team.model.ts          # Squad rosters, leader reference, unique join codes
-    │   │   ├── invitation.model.ts    # Team invitations & pending/accepted states
-    │   │   ├── submission.model.ts    # Project deliverables, repositories, feedback
-    │   │   └── notification.model.ts  # System notifications with read status
-    │   ├── routes/                    # Express modular routes mounted under /api/v1
-    │   ├── services/
-    │   │   └── seed.service.ts        # Database seed service with official events & demo user
-    │   ├── validators/                # Zod request payload schemas
-    │   └── server.ts                  # Application bootstrap, CORS, cookie-parser, health check
+    │   │   ├── auth.middleware.ts     # Cookie/Bearer JWT auth + per-role guards
+    │   │   └── error.middleware.ts    # Centralized error handler
+    │   ├── models/
+    │   │   ├── participant.model.ts   # Role-aware account: participant | judge | placement_officer | mentor
+    │   │   ├── opportunity.model.ts
+    │   │   ├── registration.model.ts
+    │   │   ├── team.model.ts
+    │   │   ├── invitation.model.ts
+    │   │   ├── submission.model.ts
+    │   │   ├── notification.model.ts
+    │   │   ├── rubric.model.ts
+    │   │   ├── evaluation.model.ts
+    │   │   ├── judge-assignment.model.ts
+    │   │   ├── placement-drive.model.ts
+    │   │   ├── placement-application.model.ts
+    │   │   ├── mentor-assignment.model.ts
+    │   │   ├── mentoring-session.model.ts
+    │   │   ├── mentor-message.model.ts
+    │   │   └── mentor-feedback.model.ts
+    │   ├── routes/                    # Modular routes mounted under /api/v1
+    │   │   ├── auth.routes.ts
+    │   │   ├── profile.routes.ts
+    │   │   ├── opportunity.routes.ts
+    │   │   ├── registration.routes.ts
+    │   │   ├── team.routes.ts
+    │   │   ├── submission.routes.ts
+    │   │   ├── notification.routes.ts
+    │   │   ├── judge.routes.ts
+    │   │   ├── placement.routes.ts
+    │   │   └── mentor.routes.ts
+    │   ├── services/seed.service.ts   # Seeds events, demo users for all roles, drives, teams, sessions
+    │   ├── validators/                # Zod schemas (auth, judge, placement, mentor)
+    │   └── server.ts                  # App bootstrap, CORS, cookie-parser, health check
     │
     ├── tests/
-    │   ├── api.test.ts                # General module tests (14 test cases)
-    │   └── auth-flow.test.ts          # End-to-end authentication tests (10 test scenarios)
+    │   ├── api.test.ts                # General API integration tests (14 test cases)
+    │   ├── auth-flow.test.ts          # Authentication flow tests (10 scenarios)
+    │   ├── judge-flow.test.ts         # Judge security & evaluation workflow tests (23 tests)
+    │   ├── placement-flow.test.ts     # Placement officer workflow tests (19 tests)
+    │   └── mentor-flow.test.ts        # Mentor workflow & isolation tests (21 tests)
     │
-    ├── .env.example                   # Environment variable template
-    ├── .env                           # Local environment configuration
-    ├── package.json
-    ├── tsconfig.json
-    └── README.md                      # Backend-specific architecture and API documentation
+    ├── .env.example
+    └── package.json
 ```
 
 ---
 
-## 2. Authentication System & Security Architecture
+## 2. Role-Based Authentication & Security Architecture
 
-1. **New User Registration (`POST /api/v1/auth/signup`):**
-   - **Form Fields:** Full Name, Email Address, Password, Confirm Password, College Name, Course / Branch, Graduation Year.
-   - **Validation:** Required fields validated via Zod; password length >= 6; password and confirm password matching enforced.
-   - **Duplicate Email Prevention:** Enforced in both application logic and MongoDB unique index. Duplicate registration attempts return `HTTP 409 Conflict`.
-   - **Password Security:** Salted and hashed using `bcryptjs` (10 rounds). Plaintext passwords are never stored.
-   - **Role Assignment:** Strictly locked to `"participant"` on the server; clients cannot select admin or organizer roles.
-   - **Redirect Workflow:** Upon successful registration, returns `HTTP 201 Created` and redirects to `/login` without automatic login.
+1. **Registration (`POST /api/v1/auth/signup`):**
+   - Supports role selection: `participant`, `judge`, `placement_officer`, `mentor`.
+   - Participant fields: Full Name, Email, Password, Confirm Password, College, Course / Branch, Graduation Year.
+   - Professional roles (Judge / Placement Officer / Mentor) require Designation and Organization.
+   - Passwords are hashed with `bcryptjs` (10 rounds).
+   - Duplicate email registration returns `HTTP 409 Conflict`.
+   - New accounts receive default profile metadata and seeded dev assignments where applicable (e.g. judge assignments, mentor baseline assignment).
+   - Redirects to `/login` after successful signup (no auto-login).
 
-2. **User Login (`POST /api/v1/auth/login`):**
-   - **Form Fields:** Email Address, Password.
-   - **Verification:** Looks up participant by case-insensitive email and verifies password hash using bcrypt.
-   - **Error Handling:** Returns generic `HTTP 401 Unauthorized` ("Invalid email address or password.") for unexisting emails or wrong passwords.
-   - **Session Security:** Generates signed JWT (`HS256`, 7 days expiration) and sets a secure `HttpOnly`, `SameSite=lax` cookie named `token`.
-   - **Redirect Workflow:** Returns `HTTP 200 OK` and redirects to `/participant/dashboard`.
+2. **Login (`POST /api/v1/auth/login`):**
+   - Role selector on the login page (`Participant`, `Judge`, `Placement`, `Mentor`).
+   - Verifies credentials and rejects role mismatches with `HTTP 403 Forbidden`.
+   - Issues a signed JWT (`HS256`, 7 days) in an `HttpOnly`, `SameSite=lax` cookie named `token`.
+   - Redirects users to their role dashboard:
+     - `participant` → `/participant/dashboard`
+     - `judge` → `/judge/dashboard`
+     - `placement_officer` → `/placement/dashboard`
+     - `mentor` → `/mentor/dashboard`
 
-3. **Protected Participant Dashboard:**
-   - Client-side auth guard in [Frontend/app/participant/layout.tsx](file:///c:/Users/admin/OneDrive/Desktop/HackKro_participant/Frontend/app/participant/layout.tsx) checks `GET /api/v1/auth/me`.
-   - Unauthenticated visitors are automatically redirected to `/login`.
-   - Clicking **Logout** in the Navbar calls `POST /api/v1/auth/logout`, clears the HttpOnly cookie, and redirects to `/login`.
-   - Protected APIs return `HTTP 401 Unauthorized` if no valid token is present.
+3. **Session Verification & Route Guards:**
+   - `GET /api/v1/auth/me` returns the current session profile.
+   - Backend guards: `requireParticipantAuth`, `requireJudgeAuth`, `requirePlacementOfficerAuth`, `requireMentorAuth`, `requireAnyAuth`.
+   - Frontend layouts verify the role and redirect unauthorized sessions to `/login` or their own dashboard.
+   - `POST /api/v1/auth/logout` clears the cookie and redirects to `/login`.
 
 ---
 
-## 3. Quick Start Guide
+## 3. Feature Modules
+
+### 3.1 Participant Dashboard (`/participant/*`)
+- Profile card with stats, competitions, certificates and profile detail tabs.
+- Explore opportunities with search, category, mode and status filters.
+- Register solo or as a team, generate HackKro Pass IDs and track round milestones.
+- Team creation, join by invite code, invitations and roster management.
+- Deliverable submissions with GitHub/Figma/Loom/Drive links, feedback and notifications.
+- Editable profile, skills manager, resume URL and live profile strength meter.
+
+### 3.2 Judge / Evaluator Dashboard (`/judge/*`)
+- Dashboard: assigned events, rounds, deadlines, pending evaluation queue and recent activity.
+- Assigned events (`/judge/events`) with search and status filters.
+- Scoped submissions (`/judge/submissions`) with event, round, review and evaluation filters.
+- Blind submission preview and dynamic rubric scoring form (`/judge/submissions/[id]`).
+- Save draft evaluations and submit locked final evaluations with server-side validation.
+- My Evaluations (`/judge/evaluations`) and Evaluation History (`/judge/history`).
+- APIs under `/api/v1/judge/*` protected by `requireJudgeAuth`:
+  - `GET /dashboard`, `GET /events`, `GET /submissions`, `GET /submissions/:id`
+  - `POST /evaluations/draft`, `POST /evaluations/submit`
+  - `GET /evaluations/history`, `GET /evaluations/:id`
+
+### 3.3 Placement Officer Dashboard (`/placement/*`)
+- Dashboard with placement KPIs, recent drives and application status summary.
+- Placement Drives (`/placement/drives`): create, edit, close and delete drives with eligibility criteria.
+- Applications (`/placement/applications`): track applications and update stages (`Applied`, `Shortlisted`, `Interview`, `Selected`, `Rejected`); selecting a candidate syncs student placement status.
+- Candidate Discovery (`/placement/students`): search/filter students by branch, academic year, CGPA, skills and placement status; view detailed profiles.
+- Reports (`/placement/reports`): placement statistics, company breakdown and CSV export.
+- APIs under `/api/v1/placement/*` protected by `requirePlacementOfficerAuth`:
+  - `GET /dashboard`
+  - `GET /drives`, `GET /drives/:id`, `POST /drives`, `PUT /drives/:id`, `PATCH /drives/:id/close`, `DELETE /drives/:id`
+  - `GET /applications`, `POST /applications`, `PATCH /applications/:id/status`
+  - `GET /students`, `GET /students/:id`
+  - `GET /reports`, `GET /reports/export`
+
+### 3.4 Mentor Dashboard (`/mentor/*`)
+- Dashboard: assigned teams, upcoming sessions, pending doubts and action items.
+- Assigned Teams (`/mentor/teams` and `/mentor/teams/[id]`): team roster, project details, milestones, progress updates and updates feed.
+- Sessions (`/mentor/sessions`): schedule, edit and cancel mentoring sessions with calendar/list views.
+- Doubts (`/mentor/doubts`): doubt threads and team chat with resource sharing.
+- Feedback (`/mentor/feedback`): create and view feedback/remarks for teams and sessions.
+- Analytics (`/mentor/analytics`): mentoring hours, team progress, ratings and session history.
+- Profile (`/mentor/profile`): expertise areas, experience, availability status and available slots.
+- APIs under `/api/v1/mentor/*` protected by `requireMentorAuth`:
+  - `GET /dashboard`
+  - `GET /profile`, `PUT /profile`
+  - `GET /teams`, `GET /teams/:teamId`, `PATCH /teams/:teamId/progress`
+  - `GET /sessions`, `POST /sessions`, `PUT /sessions/:id`, `PATCH /sessions/:id/cancel`
+  - `GET /doubts`, `GET /doubts/:teamId`, `POST /doubts/:teamId`
+  - `GET /feedback`, `POST /feedback`
+  - `GET /analytics`
+
+---
+
+## 4. Seeded Development Accounts
+
+The backend seeds demo accounts and sample data automatically on startup:
+
+| Role | Email | Password |
+|---|---|---|
+| Participant | `aarav.sharma@example.com` | `Password123!` |
+| Participant | `diya.patel@example.com` | `Password123!` |
+| Judge (assigned to Winter CodeSprint & National Hackathon) | `judge.mehta@hackkro.com` | `JudgePass123!` |
+| Judge (assigned exclusively to Smart Campus Ideathon) | `judge.kapoor@hackkro.com` | `JudgePass123!` |
+| Placement Officer | `placement.officer@hackkro.com` | `PlacementPass123!` |
+| Mentor (assigned to Winter CodeSprint & National Hackathon teams) | `mentor.anand@hackkro.com` | `MentorPass123!` |
+| Mentor (assigned to Smart Campus Ideathon team) | `mentor.priya@hackkro.com` | `MentorPass123!` |
+
+Additional sample participants (`rohan.mehta@example.com`, `ishita.rao@example.com`, `kabir.verma@example.com`) are seeded with `Password123!` for placement discovery and mentor/team demos.
+
+---
+
+## 5. Quick Start Guide
 
 ### Prerequisites
 1. **Node.js** (v18 or later)
@@ -146,126 +284,48 @@ Frontend runs on **`http://localhost:3000`**.
 
 ---
 
-## 4. How to Test Locally End-to-End
+## 6. Manual End-to-End Verification
 
-### Manual Browser Verification:
-1. Navigate to **[http://localhost:3000/signup](http://localhost:3000/signup)**.
-2. Fill in the registration form:
-   - **Full Name:** e.g. `Rhea Kapoor`
-   - **Email:** e.g. `rhea.kapoor@example.com`
-   - **College:** e.g. `IIT Delhi`
-   - **Course:** e.g. `B.Tech Computer Science`
-   - **Graduation Year:** `2026`
-   - **Password:** `Secret123!`
-   - **Confirm Password:** `Secret123!`
-3. Click **Create account**:
-   - Success toast appears: *"Participant account registered successfully. Please sign in with your credentials."*
-   - Page redirects to **[http://localhost:3000/login](http://localhost:3000/login)**.
-4. Try registering again with the same email:
-   - Error appears: *"An account with this email address already exists. Please sign in instead."* (HTTP 409).
-5. On the Login page:
-   - Try logging in with wrong password -> Error: *"Invalid email address or password."* (HTTP 401).
-   - Enter correct credentials -> Success toast appears and redirects to **`/participant/dashboard`**.
-6. On the Dashboard:
-   - Verify the profile card displays Rhea Kapoor, IIT Delhi, B.Tech CS.
-   - Refresh the page -> User remains authenticated (session persists via HttpOnly cookie).
-7. In the Navbar:
-   - Click the profile avatar and select **Logout**.
-   - Session cookie is cleared and user is redirected to `/login`.
-8. Try visiting `/participant/dashboard` again -> Automatically redirected back to `/login`.
+1. Open **[http://localhost:3000/signup](http://localhost:3000/signup)** and choose a role (Participant / Judge / Placement / Mentor).
+2. Register a new account with valid details and confirm redirection to `/login`.
+3. On **[http://localhost:3000/login](http://localhost:3000/login)**, select the matching role tab and sign in.
+4. Verify role-based dashboard redirect:
+   - Participant → `/participant/dashboard`
+   - Judge → `/judge/dashboard`
+   - Placement Officer → `/placement/dashboard`
+   - Mentor → `/mentor/dashboard`
+5. Try signing in with the wrong role tab → blocked with role mismatch error.
+6. Refresh the page → session persists via HttpOnly cookie.
+7. Click **Logout** → cookie cleared and redirected to `/login`.
+8. Visit a protected route after logout → redirected back to `/login`.
 
 ---
 
-## 5. Automated Verification Tests (All 10 Scenarios)
+## 7. Automated Test Suites
 
-An automated integration test suite verifies all 10 authentication scenarios end-to-end against MongoDB:
+All integration tests run against the live backend at `http://localhost:5000/api/v1` and MongoDB:
 
 ```bash
 cd Backend
+
+# Authentication flow (10 scenarios)
 npm run test:auth
-```
 
-### Test Suite Execution Output:
-```text
-=================================================
-🧪 TESTING PARTICIPANT AUTHENTICATION FLOW (10 SCENARIOS)
-=================================================
+# Judge security & evaluation workflow (23 passed, 0 failed)
+npm run test:judge
 
-✅ MongoDB Connected successfully to database: hackkro_participant_db
-Scenario 1: New participant registration...
-  ✅ PASS: Scenario 1: Completely new user registers successfully (HTTP 201)
+# Placement officer workflow (19 passed, 0 failed)
+npm run test:placement
 
-Scenario 2: Verify user document in MongoDB...
-  ✅ PASS: Scenario 2: Registered user appears in MongoDB with hashed password and participant role
+# Mentor workflow & isolation (21 passed, 0 failed)
+npm run test:mentor
 
-Scenario 3: Duplicate email registration check...
-  ✅ PASS: Scenario 3: Duplicate email registration rejected (HTTP 409 Conflict)
-
-Scenario 4: Login with correct password...
-  ✅ PASS: Scenario 4: Registered user logs in successfully with HttpOnly cookie (HTTP 200)
-
-Scenario 5: Login with incorrect password...
-  ✅ PASS: Scenario 5: Incorrect password correctly rejected (HTTP 401 Unauthorized)
-
-Scenario 6: Login with unregistered email...
-  ✅ PASS: Scenario 6: Unregistered email cannot log in (HTTP 401 Unauthorized)
-
-Scenario 7: Access /auth/me with session cookie...
-  ✅ PASS: Scenario 7: Session cookie validates and returns participant profile (HTTP 200)
-
-Scenario 8: Repeated session access (page refresh simulation)...
-  ✅ PASS: Scenario 8: Repeated requests persist authentication session across page reloads
-
-Scenario 9: Logout session...
-  ✅ PASS: Scenario 9: Logout clears session cookie (HTTP 200)
-
-Scenario 10: Access protected APIs after logout...
-  ✅ PASS: Scenario 10: Unauthenticated/logged-out user cannot access protected participant APIs (HTTP 401)
-
-=================================================
-Summary: 10 passed, 0 failed.
-=================================================
-```
-
-You can also run the full general API integration test suite anytime:
-```bash
-cd Backend
+# General API integration tests (14 test cases)
 npm test
 ```
-**Results:** **14 passed, 0 failed** (100% pass rate).
 
----
-
-## 6. Week 2: Judge / Evaluator Dashboard Module
-
-The Judge / Evaluator workspace extends the same HackKro codebase on branch `Srushti` while reusing the existing JWT `HttpOnly` cookie authentication, `Opportunity`, `Submission`, `Team`, and `Participant` schemas.
-
-### Judge Routes (Frontend)
-- `/judge/dashboard` — Overview stats, assigned events/rounds, upcoming deadlines, pending queue, recent evaluation activity
-- `/judge/events` — Assigned events & rounds list with search & status filters (`all`, `upcoming`, `active`, `completed`)
-- `/judge/submissions` — Scoped submission queue with search, event, round, review status, and evaluation status filters
-- `/judge/submissions/[id]` — Blind submission preview + dynamic rubric scoring form, draft saving, and locked final evaluation submission
-- `/judge/evaluations` — Active drafts and pending evaluations checklist
-- `/judge/history` — Judge's personal evaluation history with score breakdown & audit timeline
-
-### Judge APIs (`/api/v1/judge/*` — protected by `requireJudgeAuth`)
-- `GET /api/v1/judge/dashboard`
-- `GET /api/v1/judge/events`
-- `GET /api/v1/judge/submissions`
-- `GET /api/v1/judge/submissions/:id`
-- `POST /api/v1/judge/evaluations/draft`
-- `POST /api/v1/judge/evaluations/submit`
-- `GET /api/v1/judge/evaluations/history`
-- `GET /api/v1/judge/evaluations/:id`
-
-### Seeded Development Judge Accounts
-- **Judge 1 (Assigned to Winter CodeSprint & National Hackathon):** `judge.mehta@hackkro.com` / `JudgePass123!`
-- **Judge 2 (Assigned exclusively to Smart Campus Ideathon — for cross-judge isolation testing):** `judge.kapoor@hackkro.com` / `JudgePass123!`
-
-### Automated Judge Security & Workflow Tests
-```bash
-cd Backend
-npm run test:judge
-```
-**Results:** **17 passed, 0 failed** (covers RBAC, role escalation prevention, assignment isolation, blind PII protection, negative/over-max/incomplete/tampered score rejection, draft persistence, final locking, duplicate prevention, and cross-judge isolation).
-
+Coverage highlights:
+- **Auth:** registration validation, duplicate email prevention, password hashing, login, wrong password, invalid email, session persistence, logout, protected endpoint access.
+- **Judge:** RBAC & escalation prevention, assignment scoping, blind PII protection, score validation (negative/over-max/incomplete/tampered totals), draft persistence, final locking, duplicate prevention, cross-judge isolation, participant submission → judge evaluation → participant feedback loop.
+- **Placement:** role isolation, dashboard stats, drive CRUD, closing drives, closed-drive application rejection, duplicate application prevention, application status → student placement sync, candidate multi-filter discovery, reports & CSV export.
+- **Mentor:** role isolation, signup/login, profile & availability updates, dynamic dashboard, assigned teams, cross-mentor isolation, milestone progress updates, session scheduling/edit/cancel, chat/resource messaging, feedback validation, analytics.
