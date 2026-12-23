@@ -14,6 +14,8 @@ import {
   FileText,
   ClipboardCheck,
   History,
+  Building2,
+  Handshake,
 } from "lucide-react";
 import { MobileSidebar } from "@/components/common/MobileSidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -162,6 +164,19 @@ export function JudgeNavbar({ judge }: JudgeNavbarProps) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/organizations" className="flex items-center gap-2 cursor-pointer">
+                    <Building2 className="h-4 w-4 text-slate-500" />
+                    <span>Organization Directory</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/partner-with-us" className="flex items-center gap-2 cursor-pointer">
+                    <Handshake className="h-4 w-4 text-slate-500" />
+                    <span>Partner With Us</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
                   className="text-red-600 focus:text-red-700 focus:bg-red-50 flex items-center gap-2 cursor-pointer"
@@ -185,6 +200,10 @@ export function JudgeNavbar({ judge }: JudgeNavbarProps) {
       roleBadgeClassName="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-700/10"
       roleIcon={<ShieldCheck className="h-3 w-3" />}
       navItems={JUDGE_NAV_LINKS}
+      secondaryItems={[
+        { href: "/organizations", label: "Organization Directory", icon: Building2 },
+        { href: "/partner-with-us", label: "Partner With Us", icon: Handshake },
+      ]}
       pathname={pathname}
       userName={judge.fullName}
       userEmail={judge.email}

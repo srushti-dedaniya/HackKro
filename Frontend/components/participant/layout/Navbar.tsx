@@ -15,6 +15,8 @@ import {
   Trophy,
   Users,
   UploadCloud,
+  Building2,
+  Handshake,
 } from "lucide-react";
 import { MobileSidebar } from "@/components/common/MobileSidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -37,6 +39,7 @@ const NAV_LINKS = [
   { href: "/participant/my-opportunities", label: "My Opportunities", icon: Trophy },
   { href: "/participant/teams", label: "My Teams", icon: Users },
   { href: "/participant/submissions", label: "Submissions", icon: UploadCloud },
+  { href: "/organizations", label: "Organizations", icon: Building2 },
 ];
 
 export function Navbar() {
@@ -212,6 +215,18 @@ export function Navbar() {
                     )}
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/organizations" className="flex items-center gap-2 cursor-pointer">
+                    <Building2 className="h-4 w-4 text-slate-500" />
+                    <span>Organization Directory</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/partner-with-us" className="flex items-center gap-2 cursor-pointer">
+                    <Handshake className="h-4 w-4 text-slate-500" />
+                    <span>Partner With Us</span>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
@@ -244,6 +259,7 @@ export function Navbar() {
           icon: Bell,
           badgeCount: unreadCount,
         },
+        { href: "/partner-with-us", label: "Partner With Us", icon: Handshake },
       ]}
       pathname={pathname}
       userName={profile?.fullName || "Participant"}
