@@ -11,7 +11,8 @@
     "test:auth": "ts-node tests/auth-flow.test.ts",
     "test:judge": "ts-node tests/judge-flow.test.ts",
     "test:placement": "ts-node tests/placement-flow.test.ts",
-    "test:mentor": "ts-node tests/mentor-flow.test.ts"
+    "test:mentor": "ts-node tests/mentor-flow.test.ts",
+    "test:week5": "ts-node tests/week5-flow.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

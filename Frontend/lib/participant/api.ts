@@ -94,7 +94,7 @@ export async function signup(data: {
 export async function login(credentials: {
   email: string;
   password: string;
-  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor';
+  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor' | 'admin';
 }): Promise<{ participant: ParticipantProfile; token?: string }> {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',

@@ -40,6 +40,11 @@ export default function MentorLayout({
           return;
         }
 
+        if (user.role === "admin") {
+          router.replace("/admin/listing-requests");
+          return;
+        }
+
         if (user.role !== "mentor") {
           router.replace("/participant/dashboard");
           return;
