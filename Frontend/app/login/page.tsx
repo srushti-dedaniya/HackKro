@@ -92,7 +92,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/70 via-slate-50 to-slate-100">
-      <div className="w-full max-w-[470px] mb-3 sm:mb-0">
+      <div className="w-full max-w-[520px] mb-3 sm:mb-0">
         <Link
           href={backHref}
           className="sm:fixed sm:top-5 sm:left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
@@ -102,7 +102,7 @@ export default function LoginPage() {
         </Link>
       </div>
 
-      <div className="w-full max-w-[470px] rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-md">
+      <div className="w-full max-w-[520px] rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-md">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-2 mb-5 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -147,21 +147,21 @@ export default function LoginPage() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
             Sign in as
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-xl bg-slate-100 border border-slate-200/80">
             <button
               type="button"
               onClick={() => {
                 setRole("participant");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold transition-all ${
                 role === "participant"
                   ? "bg-white text-blue-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Participant</span>
+              <span>Participant</span>
             </button>
             <button
               type="button"
@@ -169,14 +169,14 @@ export default function LoginPage() {
                 setRole("judge");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold transition-all ${
                 role === "judge"
                   ? "bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Judge</span>
+              <span>Judge</span>
             </button>
             <button
               type="button"
@@ -184,14 +184,14 @@ export default function LoginPage() {
                 setRole("placement_officer");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold transition-all ${
                 role === "placement_officer"
                   ? "bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Briefcase className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Placement</span>
+              <span>Placement</span>
             </button>
             <button
               type="button"
@@ -199,14 +199,14 @@ export default function LoginPage() {
                 setRole("mentor");
                 setError("");
               }}
-              className={`flex items-center justify-center gap-1 py-2 px-1 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold transition-all ${
                 role === "mentor"
                   ? "bg-white text-amber-700 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Compass className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Mentor</span>
+              <span>Mentor</span>
             </button>
             <button
               type="button"
@@ -214,14 +214,14 @@ export default function LoginPage() {
                 setRole("admin");
                 setError("");
               }}
-              className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1 py-2 px-1 sm:px-1.5 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+              className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-bold transition-all ${
                 role === "admin"
                   ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Shield className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Admin</span>
+              <span>Admin</span>
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Participant } from "../models/participant.model";
 import { JudgeAssignment } from "../models/judge-assignment.model";
 import { Team } from "../models/team.model";
 import { MentorAssignment } from "../models/mentor-assignment.model";
+import { triggerMentorAssignedToTeamEmails } from "../services/notification-events.service";
 import { ENV } from "../config/env";
 import { signupSchema, loginSchema } from "../validators/auth.validator";
 import { sendSuccess, sendError } from "../utils/response";
@@ -144,6 +145,13 @@ export async function signup(req: Request, res: Response, next: NextFunction) {
             },
           ],
           assignedBy: "HackKro Development Auto-Assignment",
+        });
+
+        await triggerMentorAssignedToTeamEmails({
+          mentorId: participant._id as any,
+          teamId: sampleTeam._id as any,
+          projectTitle: "FinTech Ledger & API Gateway",
+          assignedBy: "HackKro Platform",
         });
       }
     }

@@ -6,6 +6,7 @@ import {
   Team,
   TeamInvitation,
   ParticipantNotification,
+  AssignedTask,
 } from '@/types/participant';
 import {
   INITIAL_OPPORTUNITIES,
@@ -167,6 +168,13 @@ export async function getMe(): Promise<ParticipantProfile | null> {
       certificates: Array.isArray(data.certificates) ? data.certificates : [],
       resumeUrl: data.resumeUrl || '',
       links: data.links || {},
+      emailPreferences: data.emailPreferences || {
+        sessions: true,
+        assignments: true,
+        teamUpdates: true,
+        announcements: true,
+        feedback: true,
+      },
     };
   } catch {
     return null;
@@ -218,6 +226,13 @@ export async function getProfile(): Promise<ParticipantProfile> {
         certificates: Array.isArray(data.certificates) ? data.certificates : memoryProfile.certificates,
         resumeUrl: data.resumeUrl || memoryProfile.resumeUrl,
         links: data.links || memoryProfile.links,
+        emailPreferences: data.emailPreferences || memoryProfile.emailPreferences || {
+          sessions: true,
+          assignments: true,
+          teamUpdates: true,
+          announcements: true,
+          feedback: true,
+        },
       };
       return memoryProfile;
     }
@@ -712,6 +727,15 @@ export async function markAllNotificationsRead(): Promise<boolean> {
     memoryNotifications = memoryNotifications.map((n) => ({ ...n, read: true }));
     notifyListeners();
     return true;
+  }
+}
+
+export async function getMyAssignedTasks(): Promise<AssignedTask[]> {
+  try {
+    const data = await apiFetch<AssignedTask[]>('/participants/assignments');
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
   }
 }
 

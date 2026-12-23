@@ -37,6 +37,13 @@ export default function ProfilePage() {
   const [isSaving, setIsSaving] = React.useState(false);
   const [skills, setSkills] = React.useState<string[]>([]);
   const [newSkillInput, setNewSkillInput] = React.useState("");
+  const [emailPrefs, setEmailPrefs] = React.useState({
+    sessions: true,
+    assignments: true,
+    teamUpdates: true,
+    announcements: true,
+    feedback: true,
+  });
 
   const {
     register,
@@ -52,6 +59,15 @@ export default function ProfilePage() {
       const data = await getProfile();
       setProfile(data);
       setSkills(data.skills || []);
+      if (data.emailPreferences) {
+        setEmailPrefs({
+          sessions: data.emailPreferences.sessions ?? true,
+          assignments: data.emailPreferences.assignments ?? true,
+          teamUpdates: data.emailPreferences.teamUpdates ?? true,
+          announcements: data.emailPreferences.announcements ?? true,
+          feedback: data.emailPreferences.feedback ?? true,
+        });
+      }
       reset({
         fullName: data.fullName,
         email: data.email,
@@ -110,6 +126,7 @@ export default function ProfilePage() {
           linkedin: values.linkedin,
           portfolio: values.portfolio,
         },
+        emailPreferences: emailPrefs,
       });
 
       setProfile(updated);
@@ -448,6 +465,72 @@ export default function ProfilePage() {
                 </p>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Section 5: Email Notification Preferences */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <Mail className="h-5 w-5 text-blue-600" />
+            <div>
+              <h3 className="text-base font-bold text-slate-900">
+                Email Notification Preferences
+              </h3>
+              <p className="text-xs text-slate-500">
+                Choose which HackKro events trigger transactional email notifications.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              {
+                key: "sessions" as const,
+                label: "Mentoring Sessions & Schedule Changes",
+                desc: "New sessions, reschedules, reminders, and cancellations.",
+              },
+              {
+                key: "assignments" as const,
+                label: "Assignments & Deadlines",
+                desc: "New tasks, milestone deadlines, updates, and reassignments.",
+              },
+              {
+                key: "teamUpdates" as const,
+                label: "Team & Mentor Assignments",
+                desc: "Mentor pairing and team membership updates.",
+              },
+              {
+                key: "feedback" as const,
+                label: "Mentor & Jury Feedback",
+                desc: "Remarks, ratings, and evaluation updates.",
+              },
+              {
+                key: "announcements" as const,
+                label: "Platform Announcements",
+                desc: "Important event notices published by HackKro Admin.",
+              },
+            ].map((item) => (
+              <label
+                key={item.key}
+                className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 cursor-pointer hover:bg-slate-50"
+              >
+                <input
+                  type="checkbox"
+                  checked={emailPrefs[item.key]}
+                  onChange={(e) =>
+                    setEmailPrefs((prev) => ({
+                      ...prev,
+                      [item.key]: e.target.checked,
+                    }))
+                  }
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <div className="text-xs">
+                  <p className="font-semibold text-slate-900">{item.label}</p>
+                  <p className="text-slate-500 mt-0.5">{item.desc}</p>
+                </div>
+              </label>
+            ))}
           </div>
         </div>
 

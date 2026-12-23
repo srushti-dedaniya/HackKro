@@ -11,6 +11,11 @@ import {
   createMentorSession,
   updateMentorSession,
   cancelMentorSession,
+  sendMentorSessionReminder,
+  getMentorTaskAssignments,
+  createMentorTaskAssignment,
+  updateMentorTaskAssignment,
+  cancelMentorTaskAssignment,
   getDoubtThreads,
   getTeamMessages,
   sendTeamMessage,
@@ -41,6 +46,13 @@ router.get("/sessions", getMentorSessions);
 router.post("/sessions", createMentorSession);
 router.put("/sessions/:id", updateMentorSession);
 router.patch("/sessions/:id/cancel", cancelMentorSession);
+router.post("/sessions/:id/remind", sendMentorSessionReminder);
+
+// Task Assignments
+router.get("/assignments", getMentorTaskAssignments);
+router.post("/assignments", createMentorTaskAssignment);
+router.put("/assignments/:id", updateMentorTaskAssignment);
+router.patch("/assignments/:id/cancel", cancelMentorTaskAssignment);
 
 // Feature 6: Doubt Resolution & Chat
 router.get("/doubts", getDoubtThreads);

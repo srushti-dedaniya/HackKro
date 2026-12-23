@@ -15,6 +15,8 @@ import {
   MessageSquarePlus,
   BarChart3,
   User,
+  Building2,
+  Handshake,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -176,6 +178,24 @@ export function MentorNavbar({ mentor }: MentorNavbarProps) {
                       <span>Profile &amp; Availability</span>
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href="/organizations"
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Building2 className="h-4 w-4 text-slate-500" />
+                      <span>Organization Directory</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href="/partner-with-us"
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Handshake className="h-4 w-4 text-slate-500" />
+                      <span>Partner With Us</span>
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={handleLogout}
@@ -201,6 +221,8 @@ export function MentorNavbar({ mentor }: MentorNavbarProps) {
         navItems={MENTOR_NAV_LINKS}
         secondaryItems={[
           { href: "/mentor/profile", label: "Profile & Availability", icon: User },
+          { href: "/organizations", label: "Organization Directory", icon: Building2 },
+          { href: "/partner-with-us", label: "Partner With Us", icon: Handshake },
         ]}
         pathname={pathname}
         userName={mentor.fullName}

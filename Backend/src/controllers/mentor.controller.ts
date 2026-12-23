@@ -9,6 +9,15 @@ import { Team } from "../models/team.model";
 import { Opportunity } from "../models/opportunity.model";
 import { Submission } from "../models/submission.model";
 import { Notification } from "../models/notification.model";
+import { TaskAssignment } from "../models/task-assignment.model";
+import {
+  triggerFeedbackReceivedEmails,
+  triggerMilestoneAssignmentEmail,
+  triggerSessionAssignedEmails,
+  triggerSessionCancelledEmails,
+  triggerSessionUpdatedEmails,
+  triggerTaskAssignmentEmails,
+} from "../services/notification-events.service";
 import { sendSuccess, sendError } from "../utils/response";
 import {
   updateMentorProfileSchema,
@@ -18,6 +27,8 @@ import {
   cancelSessionSchema,
   sendMentorMessageSchema,
   createFeedbackSchema,
+  createTaskAssignmentSchema,
+  updateTaskAssignmentSchema,
 } from "../validators/mentor.validator";
 
 async function getMentorAssignedTeamIds(mentorId: mongoose.Types.ObjectId) {
@@ -544,6 +555,10 @@ export async function updateTeamProgress(
       );
     }
 
+    const prevMilestonesMap = new Map(
+      assignment.milestones.map((m) => [m.id, { ...m }])
+    );
+
     if (validated.milestones !== undefined) {
       assignment.milestones = validated.milestones.map((m) => ({
         id: m.id,
@@ -582,6 +597,63 @@ export async function updateTeamProgress(
     }
 
     await assignment.save();
+
+    if (validated.milestones !== undefined) {
+      for (const m of assignment.milestones) {
+        const prev = prevMilestonesMap.get(m.id);
+        if (!prev) {
+          await notifyTeamMembers(
+            [assignment.teamId],
+            "update",
+            `New Milestone Assigned: ${m.title}`,
+            `${mentor.fullName} assigned a new milestone task: ${m.title}`
+          );
+          await triggerMilestoneAssignmentEmail({
+            teamId: assignment.teamId,
+            mentorName: mentor.fullName,
+            milestoneId: m.id,
+            milestoneTitle: m.title,
+            milestoneDescription: m.description,
+            dueDate: m.dueDate,
+            action: "created",
+          });
+        } else {
+          const prevDue = prev.dueDate ? new Date(prev.dueDate).getTime() : 0;
+          const nextDue = m.dueDate ? new Date(m.dueDate).getTime() : 0;
+          if (nextDue !== prevDue && m.dueDate) {
+            await notifyTeamMembers(
+              [assignment.teamId],
+              "reminder",
+              `Milestone Deadline Updated: ${m.title}`,
+              `${mentor.fullName} updated the deadline for '${m.title}' to ${new Date(m.dueDate).toLocaleString()}.`
+            );
+            await triggerMilestoneAssignmentEmail({
+              teamId: assignment.teamId,
+              mentorName: mentor.fullName,
+              milestoneId: m.id,
+              milestoneTitle: m.title,
+              milestoneDescription: m.description,
+              dueDate: m.dueDate,
+              previousDueDate: prev.dueDate,
+              action: "deadline_changed",
+            });
+          } else if (
+            prev.title !== m.title ||
+            (prev.description || "") !== (m.description || "")
+          ) {
+            await triggerMilestoneAssignmentEmail({
+              teamId: assignment.teamId,
+              mentorName: mentor.fullName,
+              milestoneId: m.id,
+              milestoneTitle: m.title,
+              milestoneDescription: m.description,
+              dueDate: m.dueDate,
+              action: "updated",
+            });
+          }
+        }
+      }
+    }
 
     return sendSuccess(
       res,
@@ -713,6 +785,11 @@ export async function createMentorSession(
       );
     }
 
+    await triggerSessionAssignedEmails({
+      session,
+      mentorName: mentor.fullName,
+    });
+
     return sendSuccess(res, session, "Mentoring session scheduled successfully", 201);
   } catch (err) {
     next(err);
@@ -756,6 +833,22 @@ export async function updateMentorSession(
       );
     }
 
+    const prevScheduledAt = new Date(session.scheduledAt);
+    const prevDurationMinutes = session.durationMinutes;
+    const prevStatus = session.status;
+    const hadReschedule =
+      validated.scheduledAt !== undefined &&
+      new Date(validated.scheduledAt).getTime() !== prevScheduledAt.getTime();
+    const hadContentUpdate =
+      (validated.title !== undefined && validated.title !== session.title) ||
+      (validated.description !== undefined &&
+        validated.description !== session.description) ||
+      (validated.meetingLink !== undefined &&
+        validated.meetingLink !== session.meetingLink) ||
+      (validated.durationMinutes !== undefined &&
+        validated.durationMinutes !== session.durationMinutes) ||
+      validated.teamIds !== undefined;
+
     if (validated.sessionType !== undefined) session.sessionType = validated.sessionType;
     if (validated.title !== undefined) session.title = validated.title;
     if (validated.description !== undefined) session.description = validated.description;
@@ -767,6 +860,40 @@ export async function updateMentorSession(
     if (validated.status !== undefined) session.status = validated.status;
 
     await session.save();
+
+    if (prevStatus !== "cancelled" && session.status === "cancelled") {
+      await notifyTeamMembers(
+        session.teamIds,
+        "update",
+        `Mentoring Session Cancelled: ${session.title}`,
+        `${mentor.fullName} cancelled the mentoring session.`
+      );
+      await triggerSessionCancelledEmails({
+        session,
+        mentorName: mentor.fullName,
+      });
+    } else if (hadReschedule || hadContentUpdate) {
+      await notifyTeamMembers(
+        session.teamIds,
+        "reminder",
+        hadReschedule
+          ? `Session Rescheduled: ${session.title}`
+          : `Session Updated: ${session.title}`,
+        `${mentor.fullName} ${
+          hadReschedule ? "rescheduled" : "updated details for"
+        } mentoring session "${session.title}" (${new Date(
+          session.scheduledAt
+        ).toLocaleString()}). Join link: ${session.meetingLink}`
+      );
+      await triggerSessionUpdatedEmails({
+        session,
+        mentorName: mentor.fullName,
+        previousScheduledAt: prevScheduledAt,
+        previousDurationMinutes: prevDurationMinutes,
+        isRescheduled: hadReschedule,
+      });
+    }
+
     return sendSuccess(res, session, "Session updated successfully");
   } catch (err) {
     next(err);
@@ -803,6 +930,11 @@ export async function cancelMentorSession(
       `Mentoring Session Cancelled: ${session.title}`,
       `${mentor.fullName} cancelled the mentoring session (${validated.reason}).`
     );
+
+    await triggerSessionCancelledEmails({
+      session,
+      mentorName: mentor.fullName,
+    });
 
     return sendSuccess(res, session, "Session cancelled successfully");
   } catch (err) {
@@ -1126,6 +1258,24 @@ export async function createMentorFeedback(
       `${mentor.fullName} added feedback: ${validated.comments.slice(0, 100)}`
     );
 
+    const feedbackTeam = await Team.findById(validated.teamId).lean();
+    await triggerFeedbackReceivedEmails({
+      teamId: validated.teamId,
+      teamName: feedbackTeam?.name || "Assigned Team",
+      feedbackId: feedback._id.toString(),
+      reviewerName: mentor.fullName,
+      reviewerRole: "Mentor",
+      categoryLabel:
+        validated.category === "session"
+          ? "Session Feedback"
+          : validated.category === "milestone"
+          ? "Milestone Review"
+          : "Team Feedback",
+      ratingLabel: `${validated.rating} / 5`,
+      comments: validated.comments,
+      improvements: validated.improvements || "",
+    });
+
     return sendSuccess(res, feedback, "Feedback submitted successfully", 201);
   } catch (err) {
     next(err);
@@ -1210,6 +1360,316 @@ export async function getMentorAnalytics(
       teamProgressOverview,
       sessionHistory,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function sendMentorSessionReminder(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const mentor = req.participant!;
+    const mentorId = mentor._id as mongoose.Types.ObjectId;
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendError(res, "Invalid session ID", 400);
+    }
+
+    const session = await MentoringSession.findOne({ _id: id, mentorId });
+    if (!session) {
+      return sendError(res, "Session not found or access denied", 404);
+    }
+
+    if (session.status !== "upcoming") {
+      return sendError(res, "Reminders can only be sent for upcoming sessions", 400);
+    }
+
+    session.reminderSent = true;
+    await session.save();
+
+    await notifyTeamMembers(
+      session.teamIds,
+      "reminder",
+      `Session Reminder: ${session.title}`,
+      `Reminder from ${mentor.fullName}: Your session is scheduled for ${new Date(
+        session.scheduledAt
+      ).toLocaleString()}. Join link: ${session.meetingLink}`
+    );
+
+    await triggerSessionUpdatedEmails({
+      session,
+      mentorName: mentor.fullName,
+      isRescheduled: false,
+      isReminder: true,
+      dedupeScope: `reminder-${Date.now()}`,
+    });
+
+    return sendSuccess(res, session, "Session reminder sent successfully");
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getMentorTaskAssignments(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const mentorId = req.participant!._id as mongoose.Types.ObjectId;
+    const { teamId } = req.query;
+
+    const filter: any = { assignedByUserId: mentorId };
+    if (teamId && typeof teamId === "string" && teamId !== "all" && mongoose.Types.ObjectId.isValid(teamId)) {
+      filter.teamId = new mongoose.Types.ObjectId(teamId);
+    }
+
+    const [tasks, assignments] = await Promise.all([
+      TaskAssignment.find(filter).sort({ dueDate: 1, createdAt: -1 }).lean(),
+      MentorAssignment.find({ mentorId }).lean(),
+    ]);
+
+    const teamIds = assignments.map((a) => a.teamId);
+    const teams = await Team.find({ _id: { $in: teamIds } }).lean();
+    const teamMap = new Map(teams.map((t) => [t._id.toString(), t]));
+
+    return sendSuccess(
+      res,
+      tasks.map((t) => ({
+        id: t._id.toString(),
+        title: t.title,
+        description: t.description,
+        instructions: t.instructions,
+        resourceUrl: t.resourceUrl,
+        dueDate: t.dueDate,
+        opportunityId: t.opportunityId,
+        teamId: t.teamId?.toString() || "",
+        teamName: t.teamId ? teamMap.get(t.teamId.toString())?.name || "Team" : "",
+        assignedParticipantIds: (t.assignedParticipantIds || []).map((p) => p.toString()),
+        status: t.status,
+        cancelReason: t.cancelReason || "",
+        createdAt: t.createdAt,
+        updatedAt: t.updatedAt,
+      }))
+    );
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createMentorTaskAssignment(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const mentor = req.participant!;
+    const mentorId = mentor._id as mongoose.Types.ObjectId;
+    const validated = createTaskAssignmentSchema.parse(req.body);
+
+    const { teamIdSet } = await getMentorAssignedTeamIds(mentorId);
+
+    if (validated.teamId) {
+      if (!mongoose.Types.ObjectId.isValid(validated.teamId) || !teamIdSet.has(validated.teamId)) {
+        return sendError(
+          res,
+          "You can only assign tasks to teams assigned to your mentor workspace",
+          403
+        );
+      }
+    }
+
+    const participantObjectIds = (validated.assignedParticipantIds || [])
+      .filter((id) => mongoose.Types.ObjectId.isValid(id))
+      .map((id) => new mongoose.Types.ObjectId(id));
+
+    const task = await TaskAssignment.create({
+      title: validated.title,
+      description: validated.description,
+      instructions: validated.instructions,
+      resourceUrl: validated.resourceUrl,
+      dueDate: new Date(validated.dueDate),
+      opportunityId: validated.opportunityId,
+      teamId: validated.teamId ? new mongoose.Types.ObjectId(validated.teamId) : undefined,
+      assignedParticipantIds: participantObjectIds,
+      assignedByUserId: mentorId,
+      assignedByName: mentor.fullName,
+      assignedByRole: "mentor",
+      status: "active",
+    });
+
+    if (task.teamId) {
+      await notifyTeamMembers(
+        [task.teamId],
+        "update",
+        `New Assignment: ${task.title}`,
+        `${mentor.fullName} assigned "${task.title}" due ${new Date(
+          task.dueDate
+        ).toLocaleString()}.`
+      );
+    }
+
+    await triggerTaskAssignmentEmails({
+      task,
+      action: "created",
+      dedupeScope: `created-${task._id.toString()}`,
+    });
+
+    return sendSuccess(res, task, "Assignment created and notifications sent", 201);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateMentorTaskAssignment(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const mentor = req.participant!;
+    const mentorId = mentor._id as mongoose.Types.ObjectId;
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendError(res, "Invalid assignment ID", 400);
+    }
+
+    const task = await TaskAssignment.findOne({ _id: id, assignedByUserId: mentorId });
+    if (!task) {
+      return sendError(res, "Assignment not found or access denied", 404);
+    }
+
+    const validated = updateTaskAssignmentSchema.parse(req.body);
+    const { teamIdSet } = await getMentorAssignedTeamIds(mentorId);
+
+    const prevDueDate = new Date(task.dueDate);
+    const prevTeam = task.teamId?.toString() || "";
+    const prevParticipants = task.assignedParticipantIds.map((p) => p.toString()).join(",");
+
+    let action: "updated" | "deadline_changed" | "cancelled" | "reassigned" = "updated";
+
+    if (validated.teamId !== undefined && validated.teamId !== "") {
+      if (!mongoose.Types.ObjectId.isValid(validated.teamId) || !teamIdSet.has(validated.teamId)) {
+        return sendError(
+          res,
+          "You can only assign tasks to teams assigned to your mentor workspace",
+          403
+        );
+      }
+      task.teamId = new mongoose.Types.ObjectId(validated.teamId);
+    }
+
+    if (validated.title !== undefined) task.title = validated.title;
+    if (validated.description !== undefined) task.description = validated.description;
+    if (validated.instructions !== undefined) task.instructions = validated.instructions;
+    if (validated.resourceUrl !== undefined) task.resourceUrl = validated.resourceUrl;
+    if (validated.cancelReason !== undefined) task.cancelReason = validated.cancelReason;
+
+    if (validated.dueDate !== undefined) {
+      const nextDue = new Date(validated.dueDate);
+      if (Number.isNaN(nextDue.getTime())) {
+        return sendError(res, "Invalid deadline date/time", 400);
+      }
+      if (nextDue.getTime() !== prevDueDate.getTime()) {
+        action = "deadline_changed";
+      }
+      task.dueDate = nextDue;
+    }
+
+    if (validated.assignedParticipantIds !== undefined) {
+      task.assignedParticipantIds = validated.assignedParticipantIds
+        .filter((pid) => mongoose.Types.ObjectId.isValid(pid))
+        .map((pid) => new mongoose.Types.ObjectId(pid));
+    }
+
+    if (
+      (task.teamId?.toString() || "") !== prevTeam ||
+      task.assignedParticipantIds.map((p) => p.toString()).join(",") !== prevParticipants
+    ) {
+      action = "reassigned";
+    }
+
+    if (validated.status !== undefined) {
+      task.status = validated.status;
+      if (validated.status === "cancelled") {
+        action = "cancelled";
+      }
+    }
+
+    await task.save();
+
+    if (task.teamId) {
+      await notifyTeamMembers(
+        [task.teamId],
+        action === "deadline_changed" ? "reminder" : "update",
+        action === "deadline_changed"
+          ? `Assignment Deadline Changed: ${task.title}`
+          : action === "cancelled"
+          ? `Assignment Cancelled: ${task.title}`
+          : `Assignment Updated: ${task.title}`,
+        `${mentor.fullName} updated assignment "${task.title}" (Due: ${new Date(
+          task.dueDate
+        ).toLocaleString()}).`
+      );
+    }
+
+    await triggerTaskAssignmentEmails({
+      task,
+      action,
+      previousDeadline: action === "deadline_changed" ? prevDueDate : undefined,
+    });
+
+    return sendSuccess(res, task, "Assignment updated successfully");
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function cancelMentorTaskAssignment(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const mentor = req.participant!;
+    const mentorId = mentor._id as mongoose.Types.ObjectId;
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendError(res, "Invalid assignment ID", 400);
+    }
+
+    const task = await TaskAssignment.findOne({ _id: id, assignedByUserId: mentorId });
+    if (!task) {
+      return sendError(res, "Assignment not found or access denied", 404);
+    }
+
+    const reason = String(req.body?.reason || "Cancelled by mentor").trim();
+    task.status = "cancelled";
+    task.cancelReason = reason;
+    await task.save();
+
+    if (task.teamId) {
+      await notifyTeamMembers(
+        [task.teamId],
+        "update",
+        `Assignment Cancelled: ${task.title}`,
+        `${mentor.fullName} cancelled assignment "${task.title}" (${reason}).`
+      );
+    }
+
+    await triggerTaskAssignmentEmails({
+      task,
+      action: "cancelled",
+      updateSummary: reason,
+    });
+
+    return sendSuccess(res, task, "Assignment cancelled successfully");
   } catch (err) {
     next(err);
   }

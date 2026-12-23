@@ -28,6 +28,9 @@ export function AdminFooter() {
           <Link href="/admin/inquiries" className="hover:text-blue-600 transition-colors">
             Inquiries
           </Link>
+          <Link href="/admin/notifications" className="hover:text-blue-600 transition-colors">
+            Notifications
+          </Link>
           <Link href="/admin/audit-logs" className="hover:text-blue-600 transition-colors">
             Audit Logs
           </Link>

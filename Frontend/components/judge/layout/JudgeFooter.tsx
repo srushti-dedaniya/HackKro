@@ -23,6 +23,12 @@ export function JudgeFooter() {
           <Link href="/judge/history" className="hover:text-blue-600 transition-colors">
             Evaluation History
           </Link>
+          <Link href="/organizations" className="hover:text-blue-600 transition-colors">
+            Organizations
+          </Link>
+          <Link href="/partner-with-us" className="hover:text-blue-600 transition-colors">
+            Partner With Us
+          </Link>
           <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
             Privacy
           </Link>

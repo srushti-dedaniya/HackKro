@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Bell,
   CheckCheck,
@@ -8,29 +9,35 @@ import {
   Calendar,
   AlertTriangle,
   Info,
-  Clock,
-  Sparkles,
+  ClipboardList,
+  ExternalLink,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   getNotifications,
+  getMyAssignedTasks,
   markNotificationRead,
   markAllNotificationsRead,
 } from "@/lib/participant/api";
-import { ParticipantNotification } from "@/types/participant";
+import { ParticipantNotification, AssignedTask } from "@/types/participant";
 import { formatDate } from "@/lib/participant/utils";
 import { toast } from "sonner";
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = React.useState<ParticipantNotification[]>([]);
+  const [tasks, setTasks] = React.useState<AssignedTask[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [filter, setFilter] = React.useState<string>("all");
 
   const loadData = React.useCallback(async () => {
     try {
-      const data = await getNotifications();
+      const [data, assignedTasks] = await Promise.all([
+        getNotifications(),
+        getMyAssignedTasks(),
+      ]);
       setNotifications(data);
+      setTasks(assignedTasks);
     } catch (e) {
       console.error(e);
     } finally {
@@ -146,6 +153,70 @@ export default function NotificationsPage() {
           </button>
         ))}
       </div>
+
+      {/* Assigned Tasks & Deadlines (when assigned by Mentor or Admin) */}
+      {tasks.length > 0 && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <ClipboardList className="h-4 w-4 text-blue-600" />
+              Assigned Tasks &amp; Deadlines ({tasks.length})
+            </h2>
+            <Link
+              href="/participant/submissions"
+              className="text-xs font-semibold text-blue-600 hover:underline"
+            >
+              Open Submissions
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {tasks.map((task) => (
+              <div
+                key={task.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {task.title}
+                  </p>
+                  <Badge
+                    variant={
+                      task.status === "cancelled"
+                        ? "destructive"
+                        : task.status === "completed"
+                        ? "success"
+                        : "info"
+                    }
+                  >
+                    {task.status}
+                  </Badge>
+                </div>
+                {task.description && (
+                  <p className="text-[11px] text-slate-600 line-clamp-2">
+                    {task.description}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
+                  <span>
+                    Due: {formatDate(task.dueDate)} &bull; By {task.assignedByName}
+                  </span>
+                  {task.resourceUrl && (
+                    <a
+                      href={task.resourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-blue-600 font-semibold hover:underline"
+                    >
+                      Resource
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Notification Items List */}
       {filteredNotifications.length > 0 ? (

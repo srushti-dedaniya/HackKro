@@ -10,6 +10,7 @@ import { Team } from "../models/team.model";
 import { Registration } from "../models/registration.model";
 import { Participant } from "../models/participant.model";
 import { Notification } from "../models/notification.model";
+import { triggerFeedbackReceivedEmails } from "../services/notification-events.service";
 import {
   saveDraftEvaluationSchema,
   submitFinalEvaluationSchema,
@@ -895,6 +896,20 @@ export async function submitFinalEvaluation(
       type: "round",
       title: "Submission Evaluated by Jury",
       message: `Your deliverable for ${submission.opportunityTitle} (${submission.round}) has been evaluated. Review status: ${validated.reviewDecision}.`,
+    });
+
+    await triggerFeedbackReceivedEmails({
+      teamId: submission.teamId,
+      participantIds: [submission.participantId],
+      teamName: submission.opportunityTitle,
+      feedbackId: evaluation._id.toString(),
+      reviewerName: judge.fullName,
+      reviewerRole: "Jury Evaluator",
+      categoryLabel: `Round Evaluation (${submission.round})`,
+      ratingLabel: `${computedTotal} / ${rubric.totalMaxScore} (${validated.reviewDecision})`,
+      comments:
+        validated.feedback ||
+        `Your deliverable for ${submission.opportunityTitle} (${submission.round}) received status: ${validated.reviewDecision}.`,
     });
 
     return sendSuccess(res, evaluation, "Final evaluation submitted and locked successfully", 201);

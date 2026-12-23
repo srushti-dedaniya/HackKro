@@ -49,6 +49,14 @@ export interface AvailabilitySlot {
   timeRange: string;
 }
 
+export interface EmailPreferences {
+  sessions: boolean;
+  assignments: boolean;
+  teamUpdates: boolean;
+  announcements: boolean;
+  feedback: boolean;
+}
+
 export interface ParticipantProfile {
   id: string;
   role?: 'participant' | 'judge' | 'placement_officer' | 'mentor' | 'admin';
@@ -75,6 +83,24 @@ export interface ParticipantProfile {
     linkedin?: string;
     portfolio?: string;
   };
+  emailPreferences?: EmailPreferences;
+}
+
+export interface AssignedTask {
+  id: string;
+  title: string;
+  description: string;
+  instructions: string;
+  resourceUrl: string;
+  dueDate: string;
+  opportunityId?: string;
+  teamId?: string;
+  teamName?: string;
+  assignedByName: string;
+  assignedByRole: 'mentor' | 'admin';
+  status: 'active' | 'completed' | 'cancelled';
+  cancelReason?: string;
+  createdAt: string;
 }
 
 export interface Registration {
