@@ -14,13 +14,13 @@ import {
   Bell,
   Loader2,
   AlertCircle,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { HackKroCalendar } from "@/components/common/HackKroCalendar";
+import { hasCookieConsent } from "@/lib/cookie-consent";
 import {
   Dialog,
   DialogContent,
@@ -58,11 +58,22 @@ export default function MentorSessionsPage() {
   const [statusFilter, setStatusFilter] = React.useState("all");
   const [typeFilter, setTypeFilter] = React.useState("all");
 
-  // Calendar Month State
-  const [calMonth, setCalMonth] = React.useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
+  // Restore saved view mode only if Functional cookies were accepted
+  React.useEffect(() => {
+    if (hasCookieConsent("functional")) {
+      const saved = window.localStorage.getItem("hk_mentor_sessions_view");
+      if (saved === "calendar" || saved === "list") {
+        setViewMode(saved);
+      }
+    }
+  }, []);
+
+  const handleViewModeChange = (mode: "list" | "calendar") => {
+    setViewMode(mode);
+    if (hasCookieConsent("functional")) {
+      window.localStorage.setItem("hk_mentor_sessions_view", mode);
+    }
+  };
 
   // Create / Edit Modal
   const [modalOpen, setModalOpen] = React.useState(false);
@@ -107,13 +118,24 @@ export default function MentorSessionsPage() {
     loadSessions();
   }, [loadSessions]);
 
-  const openCreateModal = () => {
+  const openCreateModal = (prefillDate?: Date) => {
     setEditingSession(null);
     setSessionType("one_to_one");
     setSelectedTeamIds(teamOptions[0] ? [teamOptions[0].id] : []);
     setTitle("");
     setDescription("");
-    setScheduledAt(toLocalDatetimeInput());
+    if (prefillDate) {
+      const d = new Date(
+        prefillDate.getFullYear(),
+        prefillDate.getMonth(),
+        prefillDate.getDate(),
+        18,
+        0
+      );
+      setScheduledAt(toLocalDatetimeInput(d.toISOString()));
+    } else {
+      setScheduledAt(toLocalDatetimeInput());
+    }
     setDurationMinutes("45");
     setMeetingLink("https://meet.google.com/hk-mentor-session");
     setSendReminder(true);
@@ -223,16 +245,6 @@ export default function MentorSessionsPage() {
     }
   };
 
-  // Calendar Helpers
-  const year = calMonth.getFullYear();
-  const month = calMonth.getMonth();
-  const firstDayOffset = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const calendarCells = Array.from(
-    { length: firstDayOffset + daysInMonth },
-    (_, i) => (i < firstDayOffset ? null : i - firstDayOffset + 1)
-  );
-
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -249,7 +261,7 @@ export default function MentorSessionsPage() {
           <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-2xs">
             <button
               type="button"
-              onClick={() => setViewMode("list")}
+              onClick={() => handleViewModeChange("list")}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
                 viewMode === "list"
                   ? "bg-blue-600 text-white"
@@ -261,7 +273,7 @@ export default function MentorSessionsPage() {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode("calendar")}
+              onClick={() => handleViewModeChange("calendar")}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
                 viewMode === "calendar"
                   ? "bg-blue-600 text-white"
@@ -273,7 +285,7 @@ export default function MentorSessionsPage() {
             </button>
           </div>
 
-          <Button onClick={openCreateModal} size="sm">
+          <Button onClick={() => openCreateModal()} size="sm">
             <Plus className="h-4 w-4 mr-1.5" />
             Schedule Session
           </Button>
@@ -322,86 +334,13 @@ export default function MentorSessionsPage() {
           <p className="text-sm font-semibold text-slate-800">{error}</p>
         </Card>
       ) : viewMode === "calendar" ? (
-        <Card className="p-4 sm:p-6 border-slate-200/90 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
-              {calMonth.toLocaleString("en-US", { month: "long", year: "numeric" })}
-            </h2>
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCalMonth(new Date(year, month - 1, 1))}
-                aria-label="Previous month"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCalMonth(new Date(year, month + 1, 1))}
-                aria-label="Next month"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <div className="min-w-[640px]">
-              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-slate-500 pb-2">
-                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-                  <div key={d}>{d}</div>
-                ))}
-              </div>
-              <div className="grid grid-cols-7 gap-1.5">
-                {calendarCells.map((day, idx) => {
-                  if (day === null) {
-                    return <div key={`empty-${idx}`} className="min-h-[84px] rounded-lg bg-slate-50/40" />;
-                  }
-                  const daySessions = sessions.filter((s) => {
-                    const sd = new Date(s.scheduledAt);
-                    return (
-                      sd.getFullYear() === year &&
-                      sd.getMonth() === month &&
-                      sd.getDate() === day
-                    );
-                  });
-
-                  return (
-                    <div
-                      key={day}
-                      className="min-h-[84px] rounded-lg border border-slate-200/80 bg-white p-1.5 space-y-1"
-                    >
-                      <span className="text-xs font-bold text-slate-700">{day}</span>
-                      {daySessions.map((ds) => (
-                        <button
-                          key={ds.id}
-                          type="button"
-                          onClick={() => openEditModal(ds)}
-                          className={`w-full text-left rounded px-1.5 py-0.5 text-[10px] font-semibold truncate block ${
-                            ds.status === "completed"
-                              ? "bg-emerald-50 text-emerald-700"
-                              : ds.status === "cancelled"
-                              ? "bg-red-50 text-red-600 line-through"
-                              : "bg-blue-50 text-blue-700"
-                          }`}
-                          title={ds.title}
-                        >
-                          {new Date(ds.scheduledAt).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}{" "}
-                          {ds.title}
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </Card>
+        <HackKroCalendar
+          sessions={sessions}
+          onScheduleForDate={(date) => openCreateModal(date)}
+          onEditSession={openEditModal}
+          onCompleteSession={handleMarkCompleted}
+          onCancelSession={(sess) => setCancellingSession(sess)}
+        />
       ) : sessions.length === 0 ? (
         <Card className="p-10 text-center border-slate-200/90">
           <CalendarIcon className="h-10 w-10 text-slate-300 mx-auto mb-3" />
@@ -409,7 +348,7 @@ export default function MentorSessionsPage() {
           <p className="text-xs text-slate-500 mt-1 mb-4">
             Schedule a 1:1 or group mentoring check-in for your assigned teams.
           </p>
-          <Button onClick={openCreateModal} size="sm">
+          <Button onClick={() => openCreateModal()} size="sm">
             <Plus className="h-4 w-4 mr-1.5" />
             Schedule Session
           </Button>

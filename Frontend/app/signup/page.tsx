@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signup } from "@/lib/participant/api";
+import { CookieSettingsButton } from "@/components/common/CookieSettingsButton";
 import { toast } from "sonner";
 
 type PortalRole = "participant" | "judge" | "placement_officer" | "mentor";
@@ -507,6 +508,18 @@ export default function SignupPage() {
           >
             Sign in
           </Link>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-500">
+          <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
+            Privacy Policy
+          </Link>
+          <span className="text-slate-300">·</span>
+          <Link href="/cookie-policy" className="hover:text-blue-600 transition-colors">
+            Cookie Policy
+          </Link>
+          <span className="text-slate-300">·</span>
+          <CookieSettingsButton />
         </div>
       </div>
     </div>

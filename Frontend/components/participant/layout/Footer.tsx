@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/common/CookieSettingsButton";
 
 export function Footer() {
   return (
@@ -27,6 +28,10 @@ export function Footer() {
           >
             Official Website
           </a>
+          <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
+            Privacy
+          </Link>
+          <CookieSettingsButton />
         </div>
       </div>
     </footer>

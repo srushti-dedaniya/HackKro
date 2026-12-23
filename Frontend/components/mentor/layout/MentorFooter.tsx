@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/common/CookieSettingsButton";
 
 export function MentorFooter() {
   return (
@@ -25,6 +26,10 @@ export function MentorFooter() {
           <Link href="/mentor/analytics" className="hover:text-blue-600 transition-colors">
             Analytics
           </Link>
+          <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
+            Privacy
+          </Link>
+          <CookieSettingsButton />
         </div>
       </div>
     </footer>

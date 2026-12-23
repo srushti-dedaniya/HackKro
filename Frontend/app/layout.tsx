@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { CookieConsentProvider } from "@/components/common/CookieConsentManager";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -21,8 +22,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${inter.className} min-h-screen bg-slate-50/70 text-slate-900 antialiased`}>
-        {children}
-        <Toaster position="top-right" richColors closeButton />
+        <CookieConsentProvider>
+          {children}
+          <Toaster position="top-right" richColors closeButton />
+        </CookieConsentProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/common/CookieSettingsButton";
 
 export function JudgeFooter() {
   return (
@@ -22,6 +23,10 @@ export function JudgeFooter() {
           <Link href="/judge/history" className="hover:text-blue-600 transition-colors">
             Evaluation History
           </Link>
+          <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
+            Privacy
+          </Link>
+          <CookieSettingsButton />
         </div>
       </div>
     </footer>
