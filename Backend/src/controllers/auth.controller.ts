@@ -13,7 +13,7 @@ import { AuthenticatedRequest } from "../middleware/auth.middleware";
 function generateToken(
   participantId: string,
   email: string,
-  role: "participant" | "judge" | "placement_officer" | "mentor"
+  role: "participant" | "judge" | "placement_officer" | "mentor" | "admin"
 ) {
   return jwt.sign(
     { id: participantId, email, role },
@@ -195,6 +195,8 @@ export async function login(req: Request, res: Response, next: NextFunction) {
           ? "Placement Officer"
           : role === "mentor"
           ? "Mentor"
+          : role === "admin"
+          ? "Admin"
           : "Participant";
       return sendError(
         res,

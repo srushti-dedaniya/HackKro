@@ -40,6 +40,11 @@ export default function PlacementLayout({
           return;
         }
 
+        if (user.role === "admin") {
+          router.replace("/admin/listing-requests");
+          return;
+        }
+
         if (user.role !== "placement_officer") {
           router.replace("/participant/dashboard");
           return;

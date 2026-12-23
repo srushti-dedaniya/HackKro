@@ -40,6 +40,11 @@ export default function JudgeLayout({
           return;
         }
 
+        if (user.role === "admin") {
+          router.replace("/admin/listing-requests");
+          return;
+        }
+
         if (user.role !== "judge") {
           router.replace("/participant/dashboard");
           return;

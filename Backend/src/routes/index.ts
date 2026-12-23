@@ -9,6 +9,8 @@ import notificationRoutes from "./notification.routes";
 import judgeRoutes from "./judge.routes";
 import placementRoutes from "./placement.routes";
 import mentorRoutes from "./mentor.routes";
+import week5PublicRoutes from "./week5.public.routes";
+import week5AdminRoutes from "./week5.admin.routes";
 
 const router = Router();
 
@@ -22,5 +24,7 @@ router.use("/notifications", notificationRoutes);
 router.use("/judge", judgeRoutes);
 router.use("/placement", placementRoutes);
 router.use("/mentor", mentorRoutes);
+router.use("/admin", week5AdminRoutes);
+router.use("/", week5PublicRoutes);
 
 export default router;

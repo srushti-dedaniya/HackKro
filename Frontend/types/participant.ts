@@ -51,7 +51,7 @@ export interface AvailabilitySlot {
 
 export interface ParticipantProfile {
   id: string;
-  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor';
+  role?: 'participant' | 'judge' | 'placement_officer' | 'mentor' | 'admin';
   fullName: string;
   email: string;
   phone?: string;

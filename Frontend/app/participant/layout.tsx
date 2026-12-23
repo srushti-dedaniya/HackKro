@@ -36,6 +36,9 @@ export default function ParticipantLayout({
         } else if (user.role === "mentor") {
           setIsAuthenticated(false);
           router.replace("/mentor/dashboard");
+        } else if (user.role === "admin") {
+          setIsAuthenticated(false);
+          router.replace("/admin/listing-requests");
         } else {
           setIsAuthenticated(true);
         }

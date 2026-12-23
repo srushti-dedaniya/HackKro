@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Briefcase,
   Compass,
+  Shield,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,12 @@ import { login } from "@/lib/participant/api";
 import { CookieSettingsButton } from "@/components/common/CookieSettingsButton";
 import { toast } from "sonner";
 
-type PortalRole = "participant" | "judge" | "placement_officer" | "mentor";
+type PortalRole =
+  | "participant"
+  | "judge"
+  | "placement_officer"
+  | "mentor"
+  | "admin";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -49,6 +55,8 @@ export default function LoginPage() {
         router.push("/placement/dashboard");
       } else if (data.participant.role === "mentor") {
         router.push("/mentor/dashboard");
+      } else if (data.participant.role === "admin") {
+        router.push("/admin/listing-requests");
       } else {
         router.push("/participant/dashboard");
       }
@@ -67,6 +75,8 @@ export default function LoginPage() {
       ? "Placement Portal"
       : role === "mentor"
       ? "Mentor Portal"
+      : role === "admin"
+      ? "Admin Portal"
       : "Participant Portal";
 
   const backHref =
@@ -76,11 +86,13 @@ export default function LoginPage() {
       ? "/placement/dashboard"
       : role === "mentor"
       ? "/mentor/dashboard"
+      : role === "admin"
+      ? "/admin/listing-requests"
       : "/participant/dashboard";
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/70 via-slate-50 to-slate-100">
-      <div className="w-full max-w-[440px] mb-3 sm:mb-0">
+      <div className="w-full max-w-[470px] mb-3 sm:mb-0">
         <Link
           href={backHref}
           className="sm:fixed sm:top-5 sm:left-5 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors"
@@ -90,7 +102,7 @@ export default function LoginPage() {
         </Link>
       </div>
 
-      <div className="w-full max-w-[440px] rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-md">
+      <div className="w-full max-w-[470px] rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-md">
         {/* Brand header */}
         <div className="flex flex-col items-center gap-2 mb-5 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -107,6 +119,8 @@ export default function LoginPage() {
                 ? "bg-emerald-100 text-emerald-700"
                 : role === "mentor"
                 ? "bg-amber-100 text-amber-800"
+                : role === "admin"
+                ? "bg-slate-900 text-white"
                 : "bg-blue-100 text-blue-700"
             }`}
           >
@@ -122,16 +136,18 @@ export default function LoginPage() {
               ? "Sign in to manage campus drives, candidates, and placement reports."
               : role === "mentor"
               ? "Sign in to guide assigned teams, schedule sessions, and resolve doubts."
+              : role === "admin"
+              ? "Sign in as a verified administrator to review directory listings and partnerships."
               : "Sign in to track your competitions, teams, and submissions."}
           </p>
         </div>
 
-        {/* Role Selector (Participant vs Judge vs Placement Officer vs Mentor) */}
+        {/* Role Selector */}
         <div className="mb-5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
             Sign in as
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
             <button
               type="button"
               onClick={() => {
@@ -192,6 +208,21 @@ export default function LoginPage() {
               <Compass className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Mentor</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("admin");
+                setError("");
+              }}
+              className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1 py-2 px-1 sm:px-1.5 rounded-lg text-[10.5px] sm:text-[11px] font-bold transition-all ${
+                role === "admin"
+                  ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-200"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Shield className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Admin</span>
+            </button>
           </div>
         </div>
 
@@ -222,6 +253,8 @@ export default function LoginPage() {
                     ? "placement.officer@hackkro.com"
                     : role === "mentor"
                     ? "mentor.anand@hackkro.com"
+                    : role === "admin"
+                    ? "admin@hackkro.com"
                     : "you@example.com"
                 }
                 value={email}
@@ -267,6 +300,8 @@ export default function LoginPage() {
               "Sign in as Placement Officer"
             ) : role === "mentor" ? (
               "Sign in as Mentor"
+            ) : role === "admin" ? (
+              "Sign in as Admin"
             ) : (
               "Sign in as Participant"
             )}
@@ -284,12 +319,16 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-500">
-          <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
-            Privacy Policy
+          <Link href="/organizations" className="font-medium text-blue-600 hover:underline">
+            Organization Directory
           </Link>
           <span className="text-slate-300">·</span>
-          <Link href="/cookie-policy" className="hover:text-blue-600 transition-colors">
-            Cookie Policy
+          <Link href="/partner-with-us" className="font-medium text-blue-600 hover:underline">
+            Partner With Us
+          </Link>
+          <span className="text-slate-300">·</span>
+          <Link href="/privacy-policy" className="hover:text-blue-600 transition-colors">
+            Privacy Policy
           </Link>
           <span className="text-slate-300">·</span>
           <CookieSettingsButton />

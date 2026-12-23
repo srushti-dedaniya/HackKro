@@ -17,7 +17,7 @@ export interface IAvailabilitySlot {
 export interface IParticipant extends Document {
   email: string;
   passwordHash: string;
-  role: "participant" | "judge" | "placement_officer" | "mentor";
+  role: "participant" | "judge" | "placement_officer" | "mentor" | "admin";
   fullName: string;
   phone?: string;
   college?: string;
@@ -78,7 +78,7 @@ const ParticipantSchema = new Schema<IParticipant>(
     },
     role: {
       type: String,
-      enum: ["participant", "judge", "placement_officer", "mentor"],
+      enum: ["participant", "judge", "placement_officer", "mentor", "admin"],
       default: "participant",
     },
     fullName: {

@@ -14,6 +14,9 @@ import { MentorAssignment } from "../models/mentor-assignment.model";
 import { MentoringSession } from "../models/mentoring-session.model";
 import { MentorMessage } from "../models/mentor-message.model";
 import { MentorFeedback } from "../models/mentor-feedback.model";
+import { Organization } from "../models/organization.model";
+import { OrganizationListingRequest } from "../models/organization-listing-request.model";
+import { PartnershipInquiry } from "../models/partnership-inquiry.model";
 
 function daysFromNow(days: number): string {
   const d = new Date();
@@ -1298,6 +1301,162 @@ export async function seedDatabaseIfNeeded() {
       }
 
       console.log("✅ Seeded Week 4 Mentor workspace (teams, sessions, doubts & feedback).");
+    }
+
+    // 7. Seed Week 5 Admin Account, Organization Directory, Listing Requests & Partnership Inquiries
+    let adminUser = await Participant.findOne({ email: "admin@hackkro.com" });
+    if (!adminUser) {
+      const adminHash = await bcrypt.hash("AdminPass123!", 10);
+      adminUser = await Participant.create({
+        email: "admin@hackkro.com",
+        passwordHash: adminHash,
+        role: "admin",
+        fullName: "Vikramaditya Rao",
+        phone: "+91 98111 22334",
+        designation: "Platform Administrator",
+        organization: "HackKro Private Limited",
+        bio: "Overseeing organization directory approvals, partnership inquiries, and platform governance.",
+        skills: ["Platform Governance", "Operations", "Partnerships"],
+        points: 0,
+        badges: ["HackKro Admin"],
+      });
+      console.log("✅ Seeded Week 5 Admin: admin@hackkro.com (AdminPass123!)");
+    }
+
+    const orgCount = await Organization.countDocuments();
+    if (orgCount === 0) {
+      await Organization.create([
+        {
+          name: "CloudScale Labs",
+          slug: "cloudscale-labs",
+          category: "Enterprise",
+          description:
+            "Distributed cloud infrastructure partner sponsoring pan-India systems hackathons, Kubernetes bootcamps, and campus backend hiring sprints.",
+          website: "https://cloudscale.example.com",
+          logoUrl: "https://res.cloudinary.com/payb7fsq/image/upload/v1791981789/Hack_Kro_Logo.png",
+          location: "Bengaluru, India",
+          contactEmail: "partnerships@cloudscale.example.com",
+          contactPersonName: "Meera Nair",
+          status: "approved",
+          isPublished: true,
+          approvedBy: adminUser._id,
+          approvedAt: new Date(Date.now() - 14 * 24 * 3600 * 1000),
+        },
+        {
+          name: "FinStack Technologies",
+          slug: "finstack-technologies",
+          category: "Startup",
+          description:
+            "High-throughput payment reconciliation startup partnering with college builders on FinTech problem statements and API sandboxes.",
+          website: "https://finstack.example.com",
+          logoUrl: "",
+          location: "Mumbai, India",
+          contactEmail: "devrel@finstack.example.com",
+          contactPersonName: "Raghav Kapoor",
+          status: "approved",
+          isPublished: true,
+          approvedBy: adminUser._id,
+          approvedAt: new Date(Date.now() - 10 * 24 * 3600 * 1000),
+        },
+        {
+          name: "NSUT Innovation Cell",
+          slug: "nsut-innovation-cell",
+          category: "College",
+          description:
+            "Student-led engineering innovation council hosting regional ideathons, mentor clinics, and annual campus placement prep cohorts.",
+          website: "https://nsut-ic.example.edu",
+          logoUrl: "",
+          location: "New Delhi, India",
+          contactEmail: "ic@nsut.example.edu",
+          contactPersonName: "Prof. Sanjay Gupta",
+          status: "approved",
+          isPublished: true,
+          approvedBy: adminUser._id,
+          approvedAt: new Date(Date.now() - 7 * 24 * 3600 * 1000),
+        },
+        {
+          name: "OpenBuild India",
+          slug: "openbuild-india",
+          category: "Community",
+          description:
+            "Nationwide open-source builder guild supporting student maintainers, AI safety study jams, and public-good software challenges.",
+          website: "https://openbuild.example.org",
+          logoUrl: "",
+          location: "Pune, India",
+          contactEmail: "hello@openbuild.example.org",
+          contactPersonName: "Ananya Verma",
+          status: "approved",
+          isPublished: true,
+          approvedBy: adminUser._id,
+          approvedAt: new Date(Date.now() - 5 * 24 * 3600 * 1000),
+        },
+      ]);
+      console.log("✅ Seeded Week 5 approved public organizations.");
+    }
+
+    const reqCount = await OrganizationListingRequest.countDocuments();
+    if (reqCount === 0) {
+      await OrganizationListingRequest.create([
+        {
+          organizationName: "Vertex AI Research Collective",
+          organizationType: "Research Lab",
+          description:
+            "Applied machine learning lab providing GPU credits, dataset benchmarks, and weekend mentorship to university hackathon teams.",
+          website: "https://vertexlab.example.org",
+          logoUrl: "",
+          location: "Hyderabad, India",
+          contactPersonName: "Dr. Karthik Iyer",
+          contactEmail: "karthik@vertexlab.example.org",
+          contactPhone: "+91 98450 33221",
+          submittedByName: "Dr. Karthik Iyer",
+          status: "pending",
+        },
+        {
+          organizationName: "DraftHidden Org (Unreviewed)",
+          organizationType: "Startup",
+          description:
+            "Early developer tooling collective pending administrator compliance verification before directory publishing.",
+          website: "https://drafthidden.example.com",
+          logoUrl: "",
+          location: "Chennai, India",
+          contactPersonName: "Neha Sinha",
+          contactEmail: "neha@drafthidden.example.com",
+          contactPhone: "+91 98400 77665",
+          submittedByName: "Neha Sinha",
+          status: "pending",
+        },
+      ]);
+      console.log("✅ Seeded Week 5 pending organization listing requests.");
+    }
+
+    const inqCount = await PartnershipInquiry.countDocuments();
+    if (inqCount === 0) {
+      await PartnershipInquiry.create([
+        {
+          organizationName: "QuantEdge Analytics",
+          contactName: "Siddharth Menon",
+          email: "siddharth@quantedge.example.com",
+          phone: "+91 99001 44552",
+          organizationType: "Enterprise",
+          partnershipInterest: "Hackathon Sponsorship",
+          message:
+            "We would like to sponsor the FinTech & Data Engineering track at the upcoming HackKro National Hackathon with problem statements and internship fast-tracks.",
+          status: "NEW",
+        },
+        {
+          organizationName: "GreenGrid Mobility",
+          contactName: "Pooja Deshmukh",
+          email: "pooja@greengrid.example.com",
+          phone: "+91 98230 99881",
+          organizationType: "Startup",
+          partnershipInterest: "Campus Drive",
+          message:
+            "Interested in partnering with verified HackKro college placement cells for our 2026 graduate EV telemetry engineering cohort.",
+          status: "CONTACTED",
+          adminNotes: "Shared sponsorship & placement brochure via email.",
+        },
+      ]);
+      console.log("✅ Seeded Week 5 partnership inquiries.");
     }
   } catch (error) {
     console.error("⚠️ Error seeding database:", error);

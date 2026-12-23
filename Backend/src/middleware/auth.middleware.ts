@@ -4,7 +4,12 @@ import { ENV } from "../config/env";
 import { Participant, IParticipant } from "../models/participant.model";
 import { sendError } from "../utils/response";
 
-export type UserRole = "participant" | "judge" | "placement_officer" | "mentor";
+export type UserRole =
+  | "participant"
+  | "judge"
+  | "placement_officer"
+  | "mentor"
+  | "admin";
 
 export interface AuthenticatedRequest extends Request {
   participant?: IParticipant;
@@ -128,6 +133,22 @@ export async function requireMentorAuth(
   }
 }
 
+export async function requireAdminAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const user = await verifyAndAttachUser(req, res, ["admin"]);
+    if (user) next();
+  } catch (err: any) {
+    if (err.name === "TokenExpiredError") {
+      return sendError(res, "Session expired. Please log in again.", 401);
+    }
+    return sendError(res, "Invalid authentication credentials.", 401);
+  }
+}
+
 export async function requireAnyAuth(
   req: AuthenticatedRequest,
   res: Response,
@@ -139,6 +160,7 @@ export async function requireAnyAuth(
       "judge",
       "placement_officer",
       "mentor",
+      "admin",
     ]);
     if (user) next();
   } catch (err: any) {

@@ -77,7 +77,9 @@ export const signupSchema = z
 export const loginSchema = z.object({
   email: z.string().email("Please provide a valid email address").toLowerCase().trim(),
   password: z.string().min(1, "Password is required"),
-  role: z.enum(["participant", "judge", "placement_officer", "mentor"]).optional(),
+  role: z
+    .enum(["participant", "judge", "placement_officer", "mentor", "admin"])
+    .optional(),
 });
 
 export const updateProfileSchema = z.object({
