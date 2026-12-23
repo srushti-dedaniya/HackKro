@@ -4,6 +4,7 @@ import { Team } from "../models/team.model";
 import { Invitation } from "../models/invitation.model";
 import { Opportunity } from "../models/opportunity.model";
 import { Notification } from "../models/notification.model";
+import { triggerTeamMemberJoinedEmails } from "../services/notification-events.service";
 import { createTeamSchema, joinTeamSchema } from "../validators/auth.validator";
 import { sendSuccess, sendError } from "../utils/response";
 
@@ -115,6 +116,12 @@ export async function joinTeam(req: AuthenticatedRequest, res: Response, next: N
       message: `You successfully joined team ${team.name} for ${team.opportunityTitle}!`,
     });
 
+    await triggerTeamMemberJoinedEmails({
+      teamId: team._id as any,
+      joinedMemberName: participant.fullName,
+      joinedMemberEmail: participant.email,
+    });
+
     return sendSuccess(res, team, "Joined team successfully");
   } catch (err) {
     next(err);
@@ -164,6 +171,12 @@ export async function respondToInvitation(
           joinedAt: new Date(),
         });
         await team.save();
+
+        await triggerTeamMemberJoinedEmails({
+          teamId: team._id as any,
+          joinedMemberName: participant.fullName,
+          joinedMemberEmail: participant.email,
+        });
       }
 
       await Notification.create({

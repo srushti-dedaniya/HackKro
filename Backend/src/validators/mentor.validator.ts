@@ -127,3 +127,62 @@ export const createFeedbackSchema = z.object({
   comments: z.string().min(5, "Comments must be at least 5 characters").trim(),
   improvements: z.string().trim().optional().default(""),
 });
+
+export const createTaskAssignmentSchema = z
+  .object({
+    title: z.string().min(3, "Assignment title must be at least 3 characters").trim(),
+    description: z.string().trim().optional().default(""),
+    instructions: z.string().trim().optional().default(""),
+    resourceUrl: z.string().trim().optional().default(""),
+    dueDate: z.string().min(1, "Submission deadline is required"),
+    opportunityId: z.string().trim().optional().default(""),
+    teamId: z.string().trim().optional(),
+    assignedParticipantIds: z.array(z.string().min(1)).optional().default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.teamId && (!data.assignedParticipantIds || data.assignedParticipantIds.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Select either an assigned team or one or more participants",
+        path: ["teamId"],
+      });
+    }
+    const dt = new Date(data.dueDate);
+    if (Number.isNaN(dt.getTime())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Please provide a valid submission deadline date/time",
+        path: ["dueDate"],
+      });
+    }
+    if (data.resourceUrl && data.resourceUrl.length > 0) {
+      try {
+        const parsed = new URL(data.resourceUrl);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Resource link must start with http:// or https://",
+            path: ["resourceUrl"],
+          });
+        }
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Please enter a valid URL for the attachment/resource link",
+          path: ["resourceUrl"],
+        });
+      }
+    }
+  });
+
+export const updateTaskAssignmentSchema = z.object({
+  title: z.string().min(3).trim().optional(),
+  description: z.string().trim().optional(),
+  instructions: z.string().trim().optional(),
+  resourceUrl: z.string().trim().optional(),
+  dueDate: z.string().optional(),
+  teamId: z.string().trim().optional(),
+  assignedParticipantIds: z.array(z.string().min(1)).optional(),
+  status: z.enum(["active", "completed", "cancelled"]).optional(),
+  cancelReason: z.string().trim().optional(),
+});

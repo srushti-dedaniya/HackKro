@@ -13,6 +13,7 @@ import {
   Handshake,
   History,
   ExternalLink,
+  Bell,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -33,6 +34,7 @@ const ADMIN_NAV_LINKS = [
   { href: "/admin/listing-requests", label: "Listing Requests", icon: ClipboardList },
   { href: "/admin/organizations", label: "Organizations", icon: Building2 },
   { href: "/admin/inquiries", label: "Partnership Inquiries", icon: Handshake },
+  { href: "/admin/notifications", label: "Notifications", icon: Bell },
   { href: "/admin/audit-logs", label: "Audit Logs", icon: History },
 ];
 

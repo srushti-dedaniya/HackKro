@@ -98,6 +98,15 @@ export const updateProfileSchema = z.object({
       portfolio: z.string().optional(),
     })
     .optional(),
+  emailPreferences: z
+    .object({
+      sessions: z.boolean().optional(),
+      assignments: z.boolean().optional(),
+      teamUpdates: z.boolean().optional(),
+      announcements: z.boolean().optional(),
+      feedback: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export const registerOpportunitySchema = z.object({

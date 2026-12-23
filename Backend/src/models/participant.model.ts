@@ -14,6 +14,14 @@ export interface IAvailabilitySlot {
   timeRange: string;
 }
 
+export interface IEmailPreferences {
+  sessions: boolean;
+  assignments: boolean;
+  teamUpdates: boolean;
+  announcements: boolean;
+  feedback: boolean;
+}
+
 export interface IParticipant extends Document {
   email: string;
   passwordHash: string;
@@ -46,6 +54,7 @@ export interface IParticipant extends Document {
     linkedin?: string;
     portfolio?: string;
   };
+  emailPreferences?: IEmailPreferences;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(password: string): Promise<boolean>;
@@ -201,6 +210,13 @@ const ParticipantSchema = new Schema<IParticipant>(
       github: { type: String, trim: true, default: "" },
       linkedin: { type: String, trim: true, default: "" },
       portfolio: { type: String, trim: true, default: "" },
+    },
+    emailPreferences: {
+      sessions: { type: Boolean, default: true },
+      assignments: { type: Boolean, default: true },
+      teamUpdates: { type: Boolean, default: true },
+      announcements: { type: Boolean, default: true },
+      feedback: { type: Boolean, default: true },
     },
   },
   {
